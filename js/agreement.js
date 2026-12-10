@@ -1,23 +1,11 @@
 /**
- * Agreement Module (Member 3)
- *
- * Shared localStorage contract with Member 4 (Tenant dashboard):
- *   ram_agreements  — Agreement[]
- *   ram_payments    — Payment[] (tenant module manages)
- *   ram_current_tenant_email
- *
- * Also migrates legacy key "rentalAgreements" if present.
+ * Agreement Module — stores via RentEaseDB (Supabase or localStorage).
  */
 
 (function () {
   "use strict";
 
-  const STORAGE = {
-    agreements: "ram_agreements",
-    legacyAgreements: "rentalAgreements",
-    currentTenant: "ram_current_tenant_email",
-  };
-
+  const DB = window.RentEaseDB;
   const agreementForm = document.getElementById("agreementForm");
   const agreementOutput = document.getElementById("agreementOutput");
   const printButton = document.getElementById("printButton");
@@ -38,15 +26,6 @@
     });
   }
 
-  function todayISO() {
-    return new Date().toISOString().slice(0, 10);
-  }
-
-  function deriveStatus(agreement) {
-    if (!agreement || !agreement.endDate) return "Expired";
-    return agreement.endDate < todayISO() ? "Expired" : "Active";
-  }
-
   function badgeClass(status) {
     if (status === "Active") return "badge badge-active";
     if (status === "Expired") return "badge badge-expired";
@@ -63,71 +42,8 @@
     }).format(n);
   }
 
-  function readAgreements() {
-    let list = [];
-    try {
-      list = JSON.parse(localStorage.getItem(STORAGE.agreements) || "[]");
-    } catch {
-      list = [];
-    }
-    if (!Array.isArray(list)) list = [];
-
-    // Migrate legacy Member 3 key once
-    try {
-      const legacy = JSON.parse(
-        localStorage.getItem(STORAGE.legacyAgreements) || "[]"
-      );
-      if (Array.isArray(legacy) && legacy.length > 0) {
-        const byId = new Map(
-          list.map((a) => [String(a.agreementId || ""), a])
-        );
-        for (const item of legacy) {
-          const normalized = normalizeAgreement(item);
-          if (!normalized.agreementId) continue;
-          if (!byId.has(normalized.agreementId)) {
-            byId.set(normalized.agreementId, normalized);
-          }
-        }
-        list = [...byId.values()];
-        localStorage.setItem(STORAGE.agreements, JSON.stringify(list));
-        localStorage.removeItem(STORAGE.legacyAgreements);
-      }
-    } catch {
-      /* ignore legacy parse errors */
-    }
-
-    return list.map(normalizeAgreement);
-  }
-
-  function writeAgreements(agreements) {
-    localStorage.setItem(STORAGE.agreements, JSON.stringify(agreements));
-  }
-
-  function normalizeAgreement(raw) {
-    const startDate = raw.startDate || "";
-    const endDate = raw.endDate || "";
-    const status = deriveStatus({ endDate });
-    return {
-      agreementId: String(raw.agreementId || "").trim(),
-      ownerName: String(raw.ownerName || "").trim(),
-      tenantName: String(raw.tenantName || "").trim(),
-      tenantEmail: String(raw.tenantEmail || "").trim(),
-      tenantPhone: String(raw.tenantPhone || "").trim(),
-      tenantType: raw.tenantType || "Individual",
-      propertyAddress: String(raw.propertyAddress || "").trim(),
-      monthlyRent: Number(raw.monthlyRent) || 0,
-      securityDeposit: Number(raw.securityDeposit) || 0,
-      startDate,
-      endDate,
-      renewalPeriod: raw.renewalPeriod || "11 Months",
-      status,
-      documentName: raw.documentName || "agreement.pdf",
-      createdAt: raw.createdAt || new Date().toISOString(),
-    };
-  }
-
   function renderOutput(agreement) {
-    const status = deriveStatus(agreement);
+    const status = DB.deriveStatus(agreement);
     statusBadge.hidden = false;
     statusBadge.textContent = status;
     statusBadge.className = badgeClass(status);
@@ -158,8 +74,8 @@
     printButton.disabled = false;
   }
 
-  function renderSavedList() {
-    const agreements = readAgreements().sort((a, b) =>
+  async function renderSavedList() {
+    const agreements = (await DB.listAgreements()).sort((a, b) =>
       String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
     );
     savedBody.innerHTML = "";
@@ -171,7 +87,7 @@
     savedEmpty.hidden = true;
 
     for (const a of agreements) {
-      const status = deriveStatus(a);
+      const status = DB.deriveStatus(a);
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${escapeHTML(a.agreementId)}</td>
@@ -186,10 +102,10 @@
     }
   }
 
-  agreementForm.addEventListener("submit", function (event) {
+  agreementForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    const agreement = normalizeAgreement({
+    const agreement = DB.normalizeAgreement({
       agreementId: document.getElementById("agreementId").value,
       ownerName: document.getElementById("ownerName").value,
       tenantName: document.getElementById("tenantName").value,
@@ -214,29 +130,20 @@
       return;
     }
 
-    const agreements = readAgreements();
-    const existingIndex = agreements.findIndex(
-      (item) => item.agreementId === agreement.agreementId
-    );
-
-    if (existingIndex >= 0) {
-      agreements[existingIndex] = {
-        ...agreements[existingIndex],
-        ...agreement,
-        createdAt: agreements[existingIndex].createdAt || agreement.createdAt,
-      };
-    } else {
-      agreements.push(agreement);
+    try {
+      const saved = await DB.upsertAgreement(agreement);
+      renderOutput(saved);
+      await renderSavedList();
+      const where = DB.isRemote() ? "Supabase" : "browser storage";
+      alert("Rental agreement saved to " + where + ".");
+    } catch (err) {
+      console.error(err);
+      alert(
+        "Saved locally, but cloud sync failed. Check Supabase keys and that schema.sql was run."
+      );
+      renderOutput(agreement);
+      await renderSavedList();
     }
-
-    writeAgreements(agreements);
-    localStorage.setItem(STORAGE.currentTenant, agreement.tenantEmail);
-
-    renderOutput(
-      existingIndex >= 0 ? agreements[existingIndex] : agreement
-    );
-    renderSavedList();
-    alert("Rental agreement generated and saved for the tenant dashboard.");
   });
 
   printButton.addEventListener("click", function () {

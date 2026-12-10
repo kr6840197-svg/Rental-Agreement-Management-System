@@ -1,54 +1,12 @@
 /**
- * Tenant Dashboard (Member 4)
- *
- * Shared localStorage contract with Member 3 (Agreement module):
- *
- *   localStorage["ram_agreements"]  → Agreement[]
- *   localStorage["ram_payments"]    → Payment[]
- *   localStorage["ram_current_tenant_email"] → string
- *
- * Agreement shape (agree with Member 3 before changing keys):
- * {
- *   agreementId: string,
- *   ownerName: string,
- *   tenantName: string,
- *   tenantEmail: string,
- *   tenantPhone: string,
- *   tenantType: "Individual" | "Company",
- *   propertyAddress: string,
- *   monthlyRent: number,
- *   securityDeposit: number,
- *   startDate: string,   // YYYY-MM-DD
- *   endDate: string,     // YYYY-MM-DD
- *   renewalPeriod: string,
- *   status: "Active" | "Expired",  // derived from endDate if missing
- *   documentName: string,
- *   createdAt: string    // ISO
- * }
- *
- * Payment shape:
- * {
- *   id: string,
- *   agreementId: string,
- *   tenantEmail: string,
- *   month: string,       // YYYY-MM
- *   amount: number,
- *   dueDate: string,     // YYYY-MM-DD
- *   paidDate: string | null,
- *   status: "Paid" | "Pending" | "Overdue",
- *   method: string | null
- * }
+ * Tenant Dashboard — loads agreements/payments via RentEaseDB
+ * (Supabase when js/config.js is set, otherwise localStorage).
  */
 
 (function () {
   "use strict";
 
-  const STORAGE = {
-    agreements: "ram_agreements",
-    legacyAgreements: "rentalAgreements",
-    payments: "ram_payments",
-    currentTenant: "ram_current_tenant_email",
-  };
+  const DB = window.RentEaseDB;
 
   /** @type {string | null} */
   let pendingPaymentId = null;
@@ -94,79 +52,6 @@
     cancelPayBtn: document.getElementById("cancelPayBtn"),
   };
 
-  // ——— Storage helpers ———
-
-  function readJson(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      return parsed ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function writeJson(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
-  }
-
-  function normalizeAgreement(raw) {
-    return {
-      ...raw,
-      agreementId: String(raw.agreementId || "").trim(),
-      ownerName: String(raw.ownerName || "").trim(),
-      tenantName: String(raw.tenantName || "").trim(),
-      tenantEmail: String(raw.tenantEmail || "").trim(),
-      tenantPhone: String(raw.tenantPhone || "").trim(),
-      tenantType: raw.tenantType || "Individual",
-      propertyAddress: String(raw.propertyAddress || "").trim(),
-      monthlyRent: Number(raw.monthlyRent) || 0,
-      securityDeposit: Number(raw.securityDeposit) || 0,
-      startDate: raw.startDate || "",
-      endDate: raw.endDate || "",
-      renewalPeriod: raw.renewalPeriod || "11 Months",
-      documentName: raw.documentName || "agreement.pdf",
-      createdAt: raw.createdAt || new Date().toISOString(),
-    };
-  }
-
-  function getAgreements() {
-    let list = readJson(STORAGE.agreements, []);
-    if (!Array.isArray(list)) list = [];
-
-    // Migrate Member 3 legacy key "rentalAgreements" into ram_agreements
-    const legacy = readJson(STORAGE.legacyAgreements, []);
-    if (Array.isArray(legacy) && legacy.length > 0) {
-      const byId = new Map(
-        list.map((a) => [String(a.agreementId || ""), normalizeAgreement(a)])
-      );
-      for (const item of legacy) {
-        const normalized = normalizeAgreement(item);
-        if (!normalized.agreementId) continue;
-        if (!byId.has(normalized.agreementId)) {
-          byId.set(normalized.agreementId, normalized);
-        }
-      }
-      list = [...byId.values()];
-      writeJson(STORAGE.agreements, list);
-      localStorage.removeItem(STORAGE.legacyAgreements);
-    }
-
-    return list.map(normalizeAgreement);
-  }
-
-  function getPayments() {
-    const list = readJson(STORAGE.payments, []);
-    return Array.isArray(list) ? list : [];
-  }
-
-  function savePayments(payments) {
-    writeJson(STORAGE.payments, payments);
-  }
-
-  // ——— Formatting ———
-
   function formatMoney(amount) {
     const n = Number(amount);
     if (!Number.isFinite(n)) return "—";
@@ -179,7 +64,7 @@
 
   function formatDate(iso) {
     if (!iso) return "—";
-    const d = new Date(iso + (iso.length === 10 ? "T00:00:00" : ""));
+    const d = new Date(iso + (String(iso).length === 10 ? "T00:00:00" : ""));
     if (Number.isNaN(d.getTime())) return iso;
     return d.toLocaleDateString("en-IN", {
       day: "2-digit",
@@ -196,8 +81,7 @@
   }
 
   function todayISO() {
-    const d = new Date();
-    return d.toISOString().slice(0, 10);
+    return new Date().toISOString().slice(0, 10);
   }
 
   function currentYearMonth() {
@@ -214,19 +98,12 @@
     return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
   }
 
-  function dueDateForMonth(ym, day = 5) {
+  function dueDateForMonth(ym, day) {
+    const dueDay = day === undefined ? 5 : day;
     const [y, m] = ym.split("-").map(Number);
     const lastDay = new Date(y, m, 0).getDate();
-    const d = Math.min(day, lastDay);
+    const d = Math.min(dueDay, lastDay);
     return `${y}-${pad2(m)}-${pad2(d)}`;
-  }
-
-  // ——— Domain logic ———
-
-  function deriveAgreementStatus(agreement) {
-    if (!agreement) return "Expired";
-    if (agreement.endDate && agreement.endDate < todayISO()) return "Expired";
-    return "Active";
   }
 
   function computePaymentStatus(payment) {
@@ -235,7 +112,7 @@
     return "Pending";
   }
 
-  function refreshPaymentStatuses(payments) {
+  async function refreshPaymentStatuses(payments) {
     let changed = false;
     const next = payments.map((p) => {
       const status = computePaymentStatus(p);
@@ -245,15 +122,11 @@
       }
       return p;
     });
-    if (changed) savePayments(next);
+    if (changed) await DB.savePayments(next);
     return next;
   }
 
-  /**
-   * Ensure monthly payment rows exist for an active agreement
-   * from startDate through current month (capped at endDate).
-   */
-  function ensurePaymentSchedule(agreement, payments) {
+  async function ensurePaymentSchedule(agreement, payments) {
     if (!agreement || !agreement.startDate) return payments;
 
     const startYm = agreement.startDate.slice(0, 7);
@@ -298,7 +171,7 @@
 
     if (additions.length === 0) return payments;
     const merged = [...payments, ...additions];
-    savePayments(merged);
+    await DB.savePayments(merged);
     return merged;
   }
 
@@ -323,10 +196,9 @@
       (a) => (a.tenantEmail || "").toLowerCase() === needle
     );
     if (matches.length === 0) return null;
-    // Prefer Active, then newest by createdAt / startDate
     matches.sort((a, b) => {
-      const sa = deriveAgreementStatus(a) === "Active" ? 1 : 0;
-      const sb = deriveAgreementStatus(b) === "Active" ? 1 : 0;
+      const sa = DB.deriveStatus(a) === "Active" ? 1 : 0;
+      const sb = DB.deriveStatus(b) === "Active" ? 1 : 0;
       if (sb !== sa) return sb - sa;
       return String(b.createdAt || b.startDate || "").localeCompare(
         String(a.createdAt || a.startDate || "")
@@ -353,9 +225,7 @@
     }
   }
 
-  // ——— Demo seed (shared keys so Member 3 can overwrite) ———
-
-  function seedDemoData() {
+  async function seedDemoData() {
     const agreements = [
       {
         agreementId: "AGR-2025-0142",
@@ -370,7 +240,6 @@
         startDate: "2025-04-01",
         endDate: "2026-02-28",
         renewalPeriod: "11 Months",
-        status: "Active",
         documentName: "agreement.pdf",
         createdAt: "2025-03-28T10:00:00.000Z",
         _sample: true,
@@ -388,7 +257,6 @@
         startDate: "2024-01-01",
         endDate: "2024-11-30",
         renewalPeriod: "11 Months",
-        status: "Expired",
         documentName: "nexa-lease.pdf",
         createdAt: "2023-12-15T09:00:00.000Z",
         _sample: true,
@@ -397,6 +265,7 @@
 
     const payments = [];
     for (const agr of agreements) {
+      await DB.upsertAgreement(agr);
       let ym = agr.startDate.slice(0, 7);
       const endYm = agr.endDate.slice(0, 7);
       const last = endYm < currentYearMonth() ? endYm : currentYearMonth();
@@ -405,7 +274,6 @@
         const due = dueDateForMonth(ym, 5);
         const isPast = due < todayISO();
         const isCurrent = ym === currentYearMonth();
-        // Mark older months paid; leave current pending/overdue for demo
         let status = "Pending";
         let paidDate = null;
         let method = null;
@@ -433,16 +301,9 @@
       }
     }
 
-    writeJson(STORAGE.agreements, agreements);
-    writeJson(STORAGE.payments, payments);
-    writeJson(STORAGE.currentTenant, "arjun.mehta@email.com");
+    await DB.savePayments(payments);
+    DB.setCurrentTenantEmail("arjun.mehta@email.com");
   }
-
-  function hasAnyData() {
-    return getAgreements().length > 0;
-  }
-
-  // ——— UI ———
 
   function setBadge(el, status) {
     el.textContent = status;
@@ -506,14 +367,12 @@
 
     const current = currentYearMonth();
     const thisMonth = rows.find((r) => r.month === current);
-    setBadge(
-      els.statMonthStatus,
-      thisMonth ? thisMonth.status : deriveAgreementStatus(agreement) === "Expired" ? "—" : "Pending"
-    );
     if (!thisMonth) {
       els.statMonthStatus.textContent =
-        deriveAgreementStatus(agreement) === "Expired" ? "N/A" : "—";
+        DB.deriveStatus(agreement) === "Expired" ? "N/A" : "—";
       els.statMonthStatus.className = "badge";
+    } else {
+      setBadge(els.statMonthStatus, thisMonth.status);
     }
 
     for (const row of rows) {
@@ -543,8 +402,8 @@
     }
   }
 
-  function renderDashboard(agreement) {
-    const status = deriveAgreementStatus(agreement);
+  async function renderDashboard(agreement) {
+    const status = DB.deriveStatus(agreement);
 
     els.heroName.textContent = agreement.tenantName || "Tenant";
     els.heroEmail.textContent = agreement.tenantEmail || "";
@@ -571,13 +430,13 @@
     els.infoDeposit.textContent = formatMoney(agreement.securityDeposit);
     els.infoDocument.textContent = agreement.documentName || "—";
     els.infoCreated.textContent = agreement.createdAt
-      ? formatDate(agreement.createdAt.slice(0, 10))
+      ? formatDate(String(agreement.createdAt).slice(0, 10))
       : "—";
     setBadge(els.agreementStatusBadge, status);
 
-    let payments = refreshPaymentStatuses(getPayments());
-    payments = ensurePaymentSchedule(agreement, payments);
-    payments = refreshPaymentStatuses(payments);
+    let payments = await refreshPaymentStatuses(await DB.listPayments());
+    payments = await ensurePaymentSchedule(agreement, payments);
+    payments = await refreshPaymentStatuses(payments);
     renderPayments(agreement, payments);
 
     const showingSample = Boolean(agreement._sample);
@@ -595,8 +454,8 @@
     els.dashboard.hidden = false;
   }
 
-  function refresh() {
-    let agreements = getAgreements();
+  async function refresh() {
+    const agreements = await DB.listAgreements();
     if (agreements.length === 0) {
       fillTenantSelect([], "");
       showEmpty();
@@ -605,7 +464,7 @@
 
     const tenants = uniqueTenantEmails(agreements);
     let current =
-      localStorage.getItem(STORAGE.currentTenant) ||
+      DB.getCurrentTenantEmail() ||
       (tenants[0] && tenants[0].email) ||
       "";
 
@@ -624,12 +483,10 @@
       return;
     }
 
-    localStorage.setItem(STORAGE.currentTenant, agreement.tenantEmail);
+    DB.setCurrentTenantEmail(agreement.tenantEmail);
     showDashboard();
-    renderDashboard(agreement);
+    await renderDashboard(agreement);
   }
-
-  // ——— Payment modal ———
 
   function openPayModal(payment) {
     pendingPaymentId = payment.id;
@@ -647,9 +504,9 @@
     els.payModal.hidden = true;
   }
 
-  function confirmPayment() {
+  async function confirmPayment() {
     if (!pendingPaymentId) return;
-    const payments = getPayments();
+    const payments = await DB.listPayments();
     const idx = payments.findIndex((p) => p.id === pendingPaymentId);
     if (idx === -1) {
       closePayModal();
@@ -661,27 +518,32 @@
       paidDate: todayISO(),
       method: els.payMethod.value || "UPI",
     };
-    savePayments(payments);
+    try {
+      await DB.savePayments(payments);
+    } catch (err) {
+      console.error(err);
+      alert("Payment saved locally; cloud sync failed. Check Supabase config.");
+    }
     closePayModal();
-    refresh();
+    await refresh();
   }
 
-  // ——— Events ———
-
-  function onSeed() {
-    seedDemoData();
-    refresh();
+  async function onSeed() {
+    await seedDemoData();
+    await refresh();
   }
 
-  els.tenantSelect.addEventListener("change", () => {
+  els.tenantSelect.addEventListener("change", async () => {
     const email = els.tenantSelect.value;
-    if (email) localStorage.setItem(STORAGE.currentTenant, email);
-    refresh();
+    if (email) DB.setCurrentTenantEmail(email);
+    await refresh();
   });
 
   els.seedDemoBtn.addEventListener("click", onSeed);
   if (els.emptySeedBtn) els.emptySeedBtn.addEventListener("click", onSeed);
-  els.refreshBtn.addEventListener("click", refresh);
+  els.refreshBtn.addEventListener("click", () => {
+    refresh();
+  });
   els.confirmPayBtn.addEventListener("click", confirmPayment);
   els.cancelPayBtn.addEventListener("click", closePayModal);
 
@@ -695,10 +557,11 @@
     }
   });
 
-  // Auto-seed once for a usable first visit; keep existing Member 3 data intact
-  if (!hasAnyData()) {
-    seedDemoData();
-  }
-
-  refresh();
+  (async function init() {
+    const agreements = await DB.listAgreements();
+    if (agreements.length === 0) {
+      await seedDemoData();
+    }
+    await refresh();
+  })();
 })();

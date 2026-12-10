@@ -11,13 +11,25 @@ Web app for owners and tenants: create agreements, track rent payments, and view
 | Create agreements | `agreement.html` |
 | Tenant dashboard | `tenant.html` |
 
-## Shared data (`localStorage`)
+## Supabase setup (cloud storage)
 
-- `ram_agreements` — agreements created in the Agreement module
-- `ram_payments` — payment rows for the tenant dashboard
-- `ram_current_tenant_email` — active tenant in the tenant view
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor** → New query → paste and run everything in `supabase/schema.sql`.
+3. Open **Project Settings → API**.
+4. Put these into `js/config.js`:
 
-Legacy key `rentalAgreements` is migrated automatically.
+```js
+window.RENTEASE_CONFIG = {
+  supabaseUrl: "https://YOUR_PROJECT.supabase.co",
+  supabaseAnonKey: "YOUR_ANON_PUBLIC_KEY",
+};
+```
+
+5. Refresh the site. Pages show **Connected to Supabase** when keys are set.
+
+The **anon** key is meant for the browser (with RLS). Do not put the **service_role** key in the website.
+
+If `js/config.js` is empty, the app still works with browser `localStorage`.
 
 ## Run locally
 
