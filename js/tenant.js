@@ -211,15 +211,22 @@ function fillTenantSelect(agreements, selectedEmail) {
   var select = document.getElementById("tenantSelect");
   select.innerHTML = "";
 
-  var emails = [];
+  // Keep email as the value (for lookup), show tenant name in the list
+  var tenants = [];
+  var seen = {};
   for (var i = 0; i < agreements.length; i++) {
-    var email = agreements[i].tenantEmail;
-    if (email && emails.indexOf(email) === -1) {
-      emails.push(email);
-    }
+    var email = (agreements[i].tenantEmail || "").trim();
+    if (!email) continue;
+    var key = email.toLowerCase();
+    if (seen[key]) continue;
+    seen[key] = true;
+    tenants.push({
+      email: email,
+      name: (agreements[i].tenantName || "").trim() || email
+    });
   }
 
-  if (emails.length === 0) {
+  if (tenants.length === 0) {
     var opt = document.createElement("option");
     opt.value = "";
     opt.textContent = "No tenants found";
@@ -227,11 +234,14 @@ function fillTenantSelect(agreements, selectedEmail) {
     return;
   }
 
-  for (var j = 0; j < emails.length; j++) {
+  for (var j = 0; j < tenants.length; j++) {
     var option = document.createElement("option");
-    option.value = emails[j];
-    option.textContent = emails[j];
-    if (selectedEmail && emails[j].toLowerCase() === selectedEmail.toLowerCase()) {
+    option.value = tenants[j].email;
+    option.textContent = tenants[j].name;
+    if (
+      selectedEmail &&
+      tenants[j].email.toLowerCase() === selectedEmail.toLowerCase()
+    ) {
       option.selected = true;
     }
     select.appendChild(option);
