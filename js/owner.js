@@ -6,6 +6,10 @@
   "use strict";
 
   const DB = window.RentEaseDB;
+  if (!DB) {
+    console.error("RentEaseDB failed to load. Check js/db.js and js/config.js.");
+    return;
+  }
 
   function formatMoney(amount) {
     const n = Number(amount);

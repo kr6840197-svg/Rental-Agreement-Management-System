@@ -1,5 +1,6 @@
 /**
  * Supabase connection (anon key is safe in the browser with RLS).
+ * If these are blank, the app falls back to localStorage automatically.
  */
 window.RENTEASE_CONFIG = {
   supabaseUrl: "https://exyubesopyripkqubnbf.supabase.co",

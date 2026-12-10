@@ -11,25 +11,17 @@ Web app for owners and tenants: create agreements, track rent payments, and view
 | Create agreements | `agreement.html` |
 | Tenant dashboard | `tenant.html` |
 
-## Supabase setup (cloud storage)
+## Supabase (already linked)
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** → New query → paste and run everything in `supabase/schema.sql`.
-3. Open **Project Settings → API**.
-4. Put these into `js/config.js`:
+This repo is configured for project `exyubesopyripkqubnbf` in `js/config.js`.
 
-```js
-window.RENTEASE_CONFIG = {
-  supabaseUrl: "https://YOUR_PROJECT.supabase.co",
-  supabaseAnonKey: "YOUR_ANON_PUBLIC_KEY",
-};
-```
+- Tables: `agreements`, `payments` (see `supabase/schema.sql`)
+- Agreement / Owner / Tenant pages sync through `js/db.js`
+- If Supabase is unreachable, the app automatically falls back to browser `localStorage`
 
-5. Refresh the site. Pages show **Connected to Supabase** when keys are set.
+Cursor Supabase MCP OAuth is optional and currently broken (`Unrecognized client_id`). The website does **not** need MCP to work.
 
 The **anon** key is meant for the browser (with RLS). Do not put the **service_role** key in the website.
-
-If `js/config.js` is empty, the app still works with browser `localStorage`.
 
 ## Run locally
 

@@ -145,7 +145,12 @@
       return null;
     }
     if (!global.__renteaseSupabase) {
-      global.__renteaseSupabase = global.supabase.createClient(url, key);
+      try {
+        global.__renteaseSupabase = global.supabase.createClient(url, key);
+      } catch (err) {
+        console.error("Supabase client init failed; using localStorage.", err);
+        return null;
+      }
     }
     return global.__renteaseSupabase;
   }

@@ -6,6 +6,10 @@
   "use strict";
 
   const DB = window.RentEaseDB;
+  if (!DB) {
+    console.error("RentEaseDB failed to load. Check js/db.js and js/config.js.");
+    return;
+  }
   const agreementForm = document.getElementById("agreementForm");
   const agreementOutput = document.getElementById("agreementOutput");
   const printButton = document.getElementById("printButton");
