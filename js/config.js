@@ -1,15 +1,8 @@
 /**
- * Supabase connection (public anon key is safe in the browser with RLS).
- *
- * Setup:
- * 1. Create a project at https://supabase.com
- * 2. Run supabase/schema.sql in the SQL Editor
- * 3. Project Settings → API → copy Project URL and anon public key
- * 4. Paste them below and redeploy / refresh
- *
- * Leave blank to use localStorage only.
+ * Supabase connection (anon key is safe in the browser with RLS).
  */
 window.RENTEASE_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://exyubesopyripkqubnbf.supabase.co",
+  supabaseAnonKey:
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV4eXViZXNvcHlyaXBrcXVibmJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4MDUzNTQsImV4cCI6MjExMDM4MTM1NH0.gcB2ywONQODM77XB9GpxdG8oWd0wtpx7JoO4Ku4Zcxk",
 };
