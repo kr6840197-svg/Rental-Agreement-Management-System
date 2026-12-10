@@ -1,38 +1,40 @@
-# RentEase — Rental Agreement Management System
 
-Web app for owners and tenants: create agreements, track rent payments, and view dashboards.
 
-## Pages
+# 🏠 RentEase – Rental Agreement Management System
 
-| Page | File |
-| --- | --- |
-| Home | `index.html` |
-| Owner overview | `owner.html` |
-| Create agreements | `agreement.html` |
-| Tenant dashboard | `tenant.html` |
+RentEase is a web-based platform that simplifies rental management for property owners and tenants.
 
-## Supabase (already linked)
+## ✨ Features
+- Property and tenant management
+- Digital rental agreement creation
+- Rent payment tracking
+- Owner and tenant dashboards
+- Organized rental records
 
-This repo is configured for project `exyubesopyripkqubnbf` in `js/config.js`.
+## 🛠️ Technologies Used
+- HTML
+- CSS
+- JavaScript
+- GitHub
+- Vercel
 
-- Tables: `agreements`, `payments` (see `supabase/schema.sql`)
-- Agreement / Owner / Tenant pages sync through `js/db.js`
-- If Supabase is unreachable, the app automatically falls back to browser `localStorage`
+## 📂 Project Modules
+- **Member 1:** Frontend Homepage
+- **Member 2:** Owner Dashboard
+- **Member 3:** Agreement Management
+- **Member 4:** Tenant Dashboard
 
-Cursor Supabase MCP OAuth is optional and currently broken (`Unrecognized client_id`). The website does **not** need MCP to work.
+## 🚀 How to Run
+1. Clone this repository.
+2. Open the project folder in VS Code.
+3. Open `index.html` using Live Server.
 
-The **anon** key is meant for the browser (with RLS). Do not put the **service_role** key in the website.
+## 🌐 Deployment
+Deployed using Vercel.
 
-## Run locally
-
-```bash
-python3 -m http.server 8765 --bind 127.0.0.1
-```
+## 👥 Team Project
+Developed collaboratively using GitHub branches and pull requests.
 
 Open `http://127.0.0.1:8765/`.
 
-## Typical flow
 
-1. Create an agreement on **Agreements** (include tenant email).
-2. Open **Owner** to see Active / Expired counts.
-3. Open **Tenant** and select that email to view rent and payment status.
