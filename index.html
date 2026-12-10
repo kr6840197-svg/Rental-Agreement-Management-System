@@ -1,133 +1,121 @@
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RentEase | Rental Agreement Management</title>
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="landing-header">
+      <nav class="navbar" aria-label="Primary">
+        <h2 class="logo">RentEase</h2>
 
-    <!-- Navigation Bar -->
-    <header>
-        <nav class="navbar">
-            <h2 class="logo">RentEase</h2>
+        <ul class="nav-links">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="agreement.html">Agreements</a></li>
+          <li><a href="tenant.html">Tenant</a></li>
+        </ul>
 
-            <ul class="nav-links">
-                <li><a href="#home">Home</a></li>
-                <li><a href="#features">Features</a></li>
-                <li><a href="#about">About</a></li>
-            </ul>
-
-            <a href="#portals" class="nav-btn">Get Started</a>
-        </nav>
+        <a href="#portals" class="nav-btn">Get Started</a>
+      </nav>
     </header>
 
-    <!-- Hero Section -->
     <section class="hero" id="home">
-        <div class="hero-content">
-            <h1>Rental Management <span>Made Simple.</span></h1>
-
-            <p>
-                Manage rental agreements, property details and tenant
-                information in one simple digital platform.
-            </p>
-
-            <a href="#portals" class="primary-btn">Explore Dashboard</a>
-        </div>
-    </section>
-
-    <!-- Features Section -->
-    <section class="features" id="features">
-        <h2>Our Features</h2>
-        <p class="section-description">
-            Everything you need to manage your rental property.
-        </p>
-
-        <div class="feature-container">
-
-            <div class="feature-card">
-                <div class="feature-icon">🏠</div>
-                <h3>Property Management</h3>
-                <p>Manage property information and rental records easily.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">📄</div>
-                <h3>Digital Agreements</h3>
-                <p>Create and manage rental agreements digitally.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">💰</div>
-                <h3>Rent Tracking</h3>
-                <p>Keep track of rent payments and pending amounts.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">🔒</div>
-                <h3>Record Management</h3>
-                <p>Keep important rental information organized.</p>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- Dashboard Portals -->
-    <section class="portals" id="portals">
-        <h2>Choose Your Dashboard</h2>
-        <p class="section-description">
-            Access your account based on your role.
-        </p>
-
-        <div class="portal-container">
-
-            <div class="portal-card">
-                <h3>Owner Dashboard</h3>
-                <p>
-                    Manage properties, tenants, rental agreements
-                    and rental information.
-                </p>
-                <a href="owner.html" class="primary-btn">
-                    Owner Login
-                </a>
-            </div>
-
-            <div class="portal-card">
-                <h3>Tenant Dashboard</h3>
-                <p>
-                    View your rental agreement, property details
-                    and rent payment status.
-                </p>
-                <a href="tenant.html" class="primary-btn">
-                    Tenant Login
-                </a>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- About Section -->
-    <section class="about" id="about">
-        <h2>About RentEase</h2>
-
+      <div class="hero-content">
+        <h1>Rental Management <span>Made Simple.</span></h1>
         <p>
-            RentEase is a Rental Agreement Management System designed
-            to simplify the relationship between property owners
-            and tenants. It provides a digital platform to manage
-            rental agreements, property records and tenant information.
+          Manage rental agreements, property details, and tenant payments in one
+          simple digital platform.
         </p>
+        <a href="#portals" class="primary-btn">Explore Dashboard</a>
+      </div>
     </section>
 
-    <!-- Footer -->
-    <footer>
-        <h3>RentEase</h3>
-        <p>Making Rental Management Easier.</p>
-        <p>© 2026 RentEase. All Rights Reserved.</p>
+    <section class="features" id="features">
+      <h2>Our Features</h2>
+      <p class="section-description">
+        Everything you need to manage your rental property.
+      </p>
+
+      <div class="feature-container">
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">🏠</div>
+          <h3>Property Management</h3>
+          <p>Manage property information and rental records easily.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">📄</div>
+          <h3>Digital Agreements</h3>
+          <p>Create and manage rental agreements digitally.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">💰</div>
+          <h3>Rent Tracking</h3>
+          <p>Keep track of rent payments and pending amounts.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">🔒</div>
+          <h3>Record Management</h3>
+          <p>Keep important rental information organized.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="portals" id="portals">
+      <h2>Choose Your Dashboard</h2>
+      <p class="section-description">
+        Access your workspace based on your role.
+      </p>
+
+      <div class="portal-container">
+        <div class="portal-card">
+          <h3>Owner Dashboard</h3>
+          <p>
+            Review properties, tenants, and rental agreements in one place.
+          </p>
+          <a href="owner.html" class="primary-btn">Owner Login</a>
+        </div>
+
+        <div class="portal-card">
+          <h3>Agreements</h3>
+          <p>
+            Create printable rental agreements with Active / Expired status.
+          </p>
+          <a href="agreement.html" class="primary-btn">Manage Agreements</a>
+        </div>
+
+        <div class="portal-card">
+          <h3>Tenant Dashboard</h3>
+          <p>
+            View rental details and track Paid, Pending, and Overdue payments.
+          </p>
+          <a href="tenant.html" class="primary-btn">Tenant Login</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="about" id="about">
+      <h2>About RentEase</h2>
+      <p>
+        RentEase is a Rental Agreement Management System designed to simplify
+        the relationship between property owners and tenants. It provides a
+        digital platform to manage rental agreements, property records, and
+        payment history.
+      </p>
+    </section>
+
+    <footer class="landing-footer">
+      <h3>RentEase</h3>
+      <p>Making Rental Management Easier.</p>
+      <p>© 2026 RentEase. All Rights Reserved.</p>
     </footer>
 
     <script src="js/main.js"></script>
-
-</body>
+  </body>
 </html>

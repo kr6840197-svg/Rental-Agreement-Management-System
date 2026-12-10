@@ -1,22 +1,23 @@
-# Rental-Agreement-Management-System
+# RentEase — Rental Agreement Management System
 
-Rental Agreement and Property Management Web Application
+Web app for owners and tenants: create agreements, track rent payments, and view dashboards.
 
-## Modules on this branch (`Member4(dilip)`)
+## Pages
 
-| File | Owner |
+| Page | File |
 | --- | --- |
-| `tenant.html`, `js/tenant.js` | Member 4 |
-| `agreement.html`, `js/agreement.js` | Member 3 (merged + fixed) |
-| `css/style.css` | Shared theme |
+| Home | `index.html` |
+| Owner overview | `owner.html` |
+| Create agreements | `agreement.html` |
+| Tenant dashboard | `tenant.html` |
 
-## Fixes applied when merging `membe3`
+## Shared data (`localStorage`)
 
-- Moved `agreement.js` from the incorrect `css/js/` path to `js/agreement.js`
-- Removed the nested `Rental-Agreement-Management-System/` folder duplicate
-- Aligned storage to shared keys: `ram_agreements`, `ram_payments`, `ram_current_tenant_email`
-- Migrates legacy `rentalAgreements` automatically
-- Added Active / Expired status, print/PDF, and nav consistent with the tenant dashboard
+- `ram_agreements` — agreements created in the Agreement module
+- `ram_payments` — payment rows for the tenant dashboard
+- `ram_current_tenant_email` — active tenant in the tenant view
+
+Legacy key `rentalAgreements` is migrated automatically.
 
 ## Run locally
 
@@ -24,9 +25,10 @@ Rental Agreement and Property Management Web Application
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Then open `tenant.html` or `agreement.html`.
+Open `http://127.0.0.1:8765/`.
 
-## Integration flow
+## Typical flow
 
-1. Create an agreement on `agreement.html` (include tenant email).
-2. Open `tenant.html` — select that tenant to see rent, status, and payment tracking.
+1. Create an agreement on **Agreements** (include tenant email).
+2. Open **Owner** to see Active / Expired counts.
+3. Open **Tenant** and select that email to view rent and payment status.

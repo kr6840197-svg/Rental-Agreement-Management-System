@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Owner Dashboard | RentEase</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">RE</span>
+          <span>RentEase</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a class="active" href="owner.html">Owner</a></li>
+            <li><a href="agreement.html">Agreements</a></li>
+            <li><a href="tenant.html">Tenant</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <main class="page">
+        <div class="page-header">
+          <h1>Owner Dashboard</h1>
+          <p>
+            Overview of saved rental agreements. Create new ones in the
+            Agreements module.
+          </p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 1rem">
+          <article class="card">
+            <p class="stat-label">Total agreements</p>
+            <p class="stat-value" id="statTotal">0</p>
+          </article>
+          <article class="card">
+            <p class="stat-label">Active</p>
+            <p class="stat-value" id="statActive">0</p>
+          </article>
+          <article class="card">
+            <p class="stat-label">Expired</p>
+            <p class="stat-value" id="statExpired">0</p>
+          </article>
+        </div>
+
+        <section class="card">
+          <h2 class="card-title">
+            Agreements
+            <a class="btn" href="agreement.html">Create agreement</a>
+          </h2>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Tenant</th>
+                  <th>Property</th>
+                  <th>Monthly rent</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ownerTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="ownerEmpty" class="empty-state" hidden>
+            <strong>No agreements yet</strong>
+            Create one to populate this owner overview.
+            <div class="btn-row" style="justify-content: center; margin-top: 1rem">
+              <a class="btn" href="agreement.html">Go to Agreements</a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">RentEase · Owner overview</footer>
+    </div>
+
+    <script src="js/owner.js"></script>
+  </body>
+</html>

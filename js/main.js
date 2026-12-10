@@ -1,22 +1,17 @@
-
 document.addEventListener("DOMContentLoaded", function () {
+  const navLinks = document.querySelectorAll(".landing-header .nav-links a");
 
-    console.log("Welcome to RentEase!");
-
-    // Smooth navigation
-    const navLinks = document.querySelectorAll(".nav-links a");
-
-    navLinks.forEach(function (link) {
-        link.addEventListener("click", function () {
-            console.log("Navigating to:", link.textContent);
-        });
+  navLinks.forEach(function (link) {
+    link.addEventListener("click", function () {
+      // Smooth scroll is handled by CSS; keep a light console breadcrumb.
+      console.log("Navigating to:", link.getAttribute("href"));
     });
+  });
 
-    // Get Started button
-    const getStarted = document.querySelector(".nav-btn");
-
+  const getStarted = document.querySelector(".nav-btn");
+  if (getStarted) {
     getStarted.addEventListener("click", function () {
-        console.log("Choose your dashboard.");
+      console.log("Choose your dashboard.");
     });
-
+  }
 });
