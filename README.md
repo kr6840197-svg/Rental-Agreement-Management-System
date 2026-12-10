@@ -24,11 +24,13 @@ RentEase is a web-based platform that simplifies rental management for property 
 ## Owner Login (Supabase Auth)
 - Page: `login.html`
 - Protected: `owner.html`, `agreement.html`
-- Demo owner:
-  - Email: `owner.rentease@gmail.com`
-  - Password: `OwnerPass123!`
-- Tenants use `tenant.html` (no owner password needed)
-- Database: only logged-in owners can create/edit agreements
+- Demo owners (separate tenant data each):
+  - Owner 1: `owner1@rentease.demo` / `Owner1Pass!`
+    - Tenants: Aarav Mehta, Nisha Patel
+  - Owner 2: `owner2@rentease.demo` / `Owner2Pass!`
+    - Tenants: Kabir Singh, Ananya Rao
+- Tenants use `tenant.html` with their email (no owner password)
+- Database: each owner only sees agreements tagged with their Auth user id
 
 ## How to Run
 1. Clone this repository
