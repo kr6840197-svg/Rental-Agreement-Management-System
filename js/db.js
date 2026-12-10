@@ -218,8 +218,12 @@
       .from("agreements")
       .upsert(agreementToRow(normalized), { onConflict: "agreement_id" });
     if (error) {
+      // Local copy is already saved. Owner pages should be logged in for cloud write.
       console.error("Supabase upsertAgreement:", error);
-      throw error;
+      const err = new Error(error.message || "Cloud save failed");
+      err.code = error.code;
+      err.localSaved = true;
+      throw err;
     }
     return normalized;
   }

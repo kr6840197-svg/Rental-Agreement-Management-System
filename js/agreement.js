@@ -154,5 +154,10 @@
     window.print();
   });
 
-  renderSavedList();
+  (async function start() {
+    const session = await window.RentEaseAuth.requireOwnerLogin();
+    if (!session) return;
+    window.RentEaseAuth.showOwnerBar(session.user && session.user.email);
+    await renderSavedList();
+  })();
 })();

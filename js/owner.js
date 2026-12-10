@@ -39,6 +39,10 @@
   }
 
   async function render() {
+    const session = await window.RentEaseAuth.requireOwnerLogin();
+    if (!session) return;
+    window.RentEaseAuth.showOwnerBar(session.user && session.user.email);
+
     const agreements = await DB.listAgreements();
     const active = agreements.filter((a) => DB.deriveStatus(a) === "Active")
       .length;
