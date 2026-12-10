@@ -58,12 +58,38 @@
 
               <div class="field">
                 <label for="tenantEmail">Tenant email</label>
-                <input type="email" id="tenantEmail" required />
+                <input
+                  type="email"
+                  id="tenantEmail"
+                  required
+                  placeholder="tenant@email.com"
+                />
               </div>
 
               <div class="field">
                 <label for="tenantPhone">Tenant phone</label>
-                <input type="tel" id="tenantPhone" placeholder="Optional" />
+                <div class="phone-row">
+                  <select id="tenantPhoneCode" aria-label="Country code">
+                    <option value="+91" selected>+91 (IN)</option>
+                    <option value="+1">+1 (US)</option>
+                    <option value="+44">+44 (UK)</option>
+                    <option value="+971">+971 (AE)</option>
+                    <option value="+61">+61 (AU)</option>
+                    <option value="+65">+65 (SG)</option>
+                    <option value="+94">+94 (LK)</option>
+                    <option value="+977">+977 (NP)</option>
+                    <option value="+880">+880 (BD)</option>
+                  </select>
+                  <input
+                    type="tel"
+                    id="tenantPhone"
+                    inputmode="numeric"
+                    maxlength="10"
+                    pattern="[0-9]{10}"
+                    placeholder="10-digit number"
+                    required
+                  />
+                </div>
               </div>
 
               <div class="field">
@@ -157,6 +183,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
+    <script src="js/validate.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/db.js"></script>
     <script src="js/agreement.js"></script>

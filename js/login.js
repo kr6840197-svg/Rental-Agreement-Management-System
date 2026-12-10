@@ -5,7 +5,6 @@
 
 // Traditional allowed special characters only
 var ALLOWED_SPECIALS = "!@#$%^&*()_+-=[]{}|;:,.?";
-var EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 var PASSWORD_ALLOWED = /^[A-Za-z0-9!@#$%^&*()_+\-=\[\]{}|;:,.?]+$/;
 
 function getNextPage() {
@@ -32,21 +31,6 @@ function showInfo(message) {
   err.hidden = true;
   box.hidden = false;
   box.textContent = message;
-}
-
-function isValidEmail(email) {
-  if (!email || email.indexOf(" ") !== -1) return false;
-  if (!EMAIL_PATTERN.test(email)) return false;
-  // must have a real domain extension (e.g. .com, .in) — blocks "user@mail"
-  var domain = email.split("@")[1] || "";
-  if (domain.indexOf(".") === -1) return false;
-  var tld = domain.split(".").pop() || "";
-  if (tld.length < 2) return false;
-  if (domain.indexOf("..") !== -1) return false;
-  if (domain.charAt(0) === "." || domain.charAt(domain.length - 1) === ".") {
-    return false;
-  }
-  return true;
 }
 
 function passwordHasDisallowedChars(password) {
@@ -95,12 +79,8 @@ function validatePasswordRules(password, forSignup) {
 }
 
 function validateCredentials(email, password, forSignup) {
-  if (!email) {
-    return "Please enter your email.";
-  }
-  if (!isValidEmail(email)) {
-    return "Enter a valid email with a domain extension (example: name@email.com).";
-  }
+  var emailErr = RentEaseValidate.emailError(email);
+  if (emailErr) return emailErr;
   return validatePasswordRules(password, forSignup);
 }
 

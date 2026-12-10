@@ -106,15 +106,40 @@
     }
   }
 
+  const phoneInput = document.getElementById("tenantPhone");
+  if (phoneInput) {
+    phoneInput.addEventListener("input", function () {
+      this.value = RentEaseValidate.digitsOnly(this.value).slice(0, 10);
+    });
+  }
+
   agreementForm.addEventListener("submit", async function (event) {
     event.preventDefault();
+
+    const tenantEmail = document.getElementById("tenantEmail").value.trim();
+    const phoneCode = document.getElementById("tenantPhoneCode").value;
+    const phoneLocal = document.getElementById("tenantPhone").value.trim();
+
+    const emailErr = RentEaseValidate.emailError(tenantEmail);
+    if (emailErr) {
+      alert(emailErr);
+      return;
+    }
+
+    const phoneErr = RentEaseValidate.phoneError(phoneLocal);
+    if (phoneErr) {
+      alert(phoneErr);
+      return;
+    }
+
+    const tenantPhone = RentEaseValidate.buildPhone(phoneCode, phoneLocal);
 
     const agreement = DB.normalizeAgreement({
       agreementId: document.getElementById("agreementId").value,
       ownerName: document.getElementById("ownerName").value,
       tenantName: document.getElementById("tenantName").value,
-      tenantEmail: document.getElementById("tenantEmail").value,
-      tenantPhone: document.getElementById("tenantPhone").value,
+      tenantEmail: tenantEmail,
+      tenantPhone: tenantPhone,
       propertyAddress: document.getElementById("propertyAddress").value,
       monthlyRent: document.getElementById("monthlyRent").value,
       securityDeposit: document.getElementById("securityDeposit").value,

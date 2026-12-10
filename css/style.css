@@ -255,6 +255,22 @@ textarea:focus {
   margin-top: 0.3rem;
 }
 
+.phone-row {
+  display: flex;
+  gap: 0.55rem;
+  align-items: stretch;
+}
+
+.phone-row select {
+  flex: 0 0 7.5rem;
+  max-width: 40%;
+}
+
+.phone-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* ——— Buttons ——— */
 
 .btn {

@@ -145,7 +145,7 @@ async function loadSampleData() {
     ownerName: "Priya Sharma",
     tenantName: "Arjun Mehta",
     tenantEmail: "arjun.mehta@email.com",
-    tenantPhone: "+91 98765 43210",
+    tenantPhone: "+91 9876543210",
     tenantType: "Individual",
     propertyAddress: "Flat 4B, Lakeview Residency, Indiranagar, Bengaluru",
     monthlyRent: 28000,
@@ -403,6 +403,8 @@ async function refreshDashboard() {
 
   var current = RentEaseDB.getCurrentTenantEmail() || agreements[0].tenantEmail;
   fillTenantSelect(agreements, current);
+  var emailInput = document.getElementById("tenantEmailInput");
+  if (emailInput && current) emailInput.value = current;
 
   var agreement = findAgreement(agreements, current);
   if (!agreement) {
@@ -459,9 +461,48 @@ async function confirmPayment() {
 
 /* ---------- events ---------- */
 
+async function findTenantByEmail() {
+  var input = document.getElementById("tenantEmailInput");
+  var email = (input.value || "").trim();
+  var err = RentEaseValidate.emailError(email);
+  if (err) {
+    alert(err);
+    return;
+  }
+
+  RentEaseDB.setCurrentTenantEmail(email);
+  var select = document.getElementById("tenantSelect");
+  if (select) select.value = email;
+
+  var agreements = await RentEaseDB.listAgreements();
+  var agreement = findAgreement(agreements, email);
+  if (!agreement) {
+    alert("No agreement found for that email.");
+    showEmpty();
+    return;
+  }
+
+  await refreshDashboard();
+}
+
+document.getElementById("findTenantBtn").onclick = function () {
+  findTenantByEmail();
+};
+
+document.getElementById("tenantEmailInput").onkeydown = function (e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    findTenantByEmail();
+  }
+};
+
 document.getElementById("tenantSelect").onchange = async function () {
   var email = document.getElementById("tenantSelect").value;
-  if (email) RentEaseDB.setCurrentTenantEmail(email);
+  if (email) {
+    RentEaseDB.setCurrentTenantEmail(email);
+    var input = document.getElementById("tenantEmailInput");
+    if (input) input.value = email;
+  }
   await refreshDashboard();
 };
 
