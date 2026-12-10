@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rental Agreement Management</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">RA</span>
+          <span>Rental Agreement Manager</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="owner.html">Owner</a></li>
+            <li><a class="active" href="agreement.html">Agreements</a></li>
+            <li><a href="tenant.html">Tenant</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <main class="page">
+        <div class="page-header">
+          <h1>Rental Agreement Management</h1>
+          <p>Create and manage rental agreements for your properties.</p>
+        </div>
+
+        <div class="grid-2">
+          <section class="card animate-in">
+            <h2 class="card-title">Create rental agreement</h2>
+
+            <form id="agreementForm">
+              <div class="field">
+                <label for="agreementId">Agreement ID</label>
+                <input type="text" id="agreementId" required />
+              </div>
+
+              <div class="field">
+                <label for="ownerName">Owner name</label>
+                <input type="text" id="ownerName" required />
+              </div>
+
+              <div class="field">
+                <label for="tenantName">Tenant name</label>
+                <input type="text" id="tenantName" required />
+              </div>
+
+              <div class="field">
+                <label for="tenantEmail">Tenant email</label>
+                <input type="email" id="tenantEmail" required />
+              </div>
+
+              <div class="field">
+                <label for="tenantPhone">Tenant phone</label>
+                <input type="tel" id="tenantPhone" placeholder="Optional" />
+              </div>
+
+              <div class="field">
+                <label for="propertyAddress">Property address</label>
+                <textarea id="propertyAddress" required></textarea>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label for="monthlyRent">Monthly rent (₹)</label>
+                  <input type="number" id="monthlyRent" min="0" required />
+                </div>
+                <div class="field">
+                  <label for="securityDeposit">Security deposit (₹)</label>
+                  <input type="number" id="securityDeposit" min="0" required />
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label for="startDate">Start date</label>
+                  <input type="date" id="startDate" required />
+                </div>
+                <div class="field">
+                  <label for="endDate">End date</label>
+                  <input type="date" id="endDate" required />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="renewalPeriod">Renewal period</label>
+                <select id="renewalPeriod">
+                  <option value="11 Months">11 Months</option>
+                  <option value="12 Months">12 Months</option>
+                  <option value="6 Months">6 Months</option>
+                  <option value="24 Months">24 Months</option>
+                </select>
+              </div>
+
+              <div class="btn-row">
+                <button type="submit" class="btn">Generate Agreement</button>
+                <button type="reset" class="btn-ghost btn">Clear</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card animate-in animate-in-delay-1">
+            <h2 class="card-title">
+              Generated agreement
+              <span id="statusBadge" class="badge" hidden>—</span>
+            </h2>
+
+            <div id="agreementOutput" class="agreement-output">
+              Your agreement will appear here after you generate it.
+            </div>
+
+            <div class="btn-row no-print">
+              <button id="printButton" type="button" class="btn" disabled>
+                Print / Save as PDF
+              </button>
+              <a class="btn-outline btn" href="tenant.html">Open tenant dashboard</a>
+            </div>
+          </section>
+        </div>
+
+        <section class="card animate-in animate-in-delay-2" style="margin-top: 1rem">
+          <h2 class="card-title">Saved agreements</h2>
+          <div class="table-wrap">
+            <table class="data-table" id="savedAgreementsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Tenant</th>
+                  <th>Property</th>
+                  <th>Rent</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="savedAgreementsBody"></tbody>
+            </table>
+          </div>
+          <div id="savedEmpty" class="empty-state">
+            <strong>No agreements saved yet</strong>
+            Generate an agreement to store it for the tenant dashboard.
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        Rental Agreement Management System · Agreement Module (Member 3)
+      </footer>
+    </div>
+
+    <script src="js/agreement.js"></script>
+  </body>
+</html>

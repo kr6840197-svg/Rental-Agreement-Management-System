@@ -577,6 +577,25 @@ table.data-table td.amount {
   font-size: 0.92rem;
 }
 
+/* ——— Agreement output (Member 3) ——— */
+
+.agreement-output {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  min-height: 12rem;
+  color: var(--text);
+}
+
+.agreement-output h3 {
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+}
+
+textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
 /* ——— Footer ——— */
 
 .site-footer {
