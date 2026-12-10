@@ -45,6 +45,7 @@
 
   const STORAGE = {
     agreements: "ram_agreements",
+    legacyAgreements: "rentalAgreements",
     payments: "ram_payments",
     currentTenant: "ram_current_tenant_email",
   };
@@ -110,9 +111,49 @@
     localStorage.setItem(key, JSON.stringify(value));
   }
 
+  function normalizeAgreement(raw) {
+    return {
+      ...raw,
+      agreementId: String(raw.agreementId || "").trim(),
+      ownerName: String(raw.ownerName || "").trim(),
+      tenantName: String(raw.tenantName || "").trim(),
+      tenantEmail: String(raw.tenantEmail || "").trim(),
+      tenantPhone: String(raw.tenantPhone || "").trim(),
+      tenantType: raw.tenantType || "Individual",
+      propertyAddress: String(raw.propertyAddress || "").trim(),
+      monthlyRent: Number(raw.monthlyRent) || 0,
+      securityDeposit: Number(raw.securityDeposit) || 0,
+      startDate: raw.startDate || "",
+      endDate: raw.endDate || "",
+      renewalPeriod: raw.renewalPeriod || "11 Months",
+      documentName: raw.documentName || "agreement.pdf",
+      createdAt: raw.createdAt || new Date().toISOString(),
+    };
+  }
+
   function getAgreements() {
-    const list = readJson(STORAGE.agreements, []);
-    return Array.isArray(list) ? list : [];
+    let list = readJson(STORAGE.agreements, []);
+    if (!Array.isArray(list)) list = [];
+
+    // Migrate Member 3 legacy key "rentalAgreements" into ram_agreements
+    const legacy = readJson(STORAGE.legacyAgreements, []);
+    if (Array.isArray(legacy) && legacy.length > 0) {
+      const byId = new Map(
+        list.map((a) => [String(a.agreementId || ""), normalizeAgreement(a)])
+      );
+      for (const item of legacy) {
+        const normalized = normalizeAgreement(item);
+        if (!normalized.agreementId) continue;
+        if (!byId.has(normalized.agreementId)) {
+          byId.set(normalized.agreementId, normalized);
+        }
+      }
+      list = [...byId.values()];
+      writeJson(STORAGE.agreements, list);
+      localStorage.removeItem(STORAGE.legacyAgreements);
+    }
+
+    return list.map(normalizeAgreement);
   }
 
   function getPayments() {
