@@ -1,274 +1,167 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tenant Dashboard | RentEase</title>
-    <link rel="stylesheet" href="css/style.css" />
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="index.html">
-          <span class="brand-mark" aria-hidden="true">RE</span>
-          <span>RentEase</span>
-        </a>
-        <nav aria-label="Primary">
-          <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="owner.html">Owner</a></li>
-            <li><a href="agreement.html">Agreements</a></li>
-            <li><a class="active" href="tenant.html">Tenant</a></li>
-          </ul>
-        </nav>
-      </header>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tenant Dashboard | RentEase</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">RE</span>
+        <span>RentEase</span>
+      </a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="owner.html">Owner</a></li>
+          <li><a href="agreement.html">Agreements</a></li>
+          <li><a class="active" href="tenant.html">Tenant</a></li>
+        </ul>
+      </nav>
+    </header>
 
-      <main class="page">
-        <div id="backendStatus" class="sample-banner no-print" hidden role="status"></div>
-        <div class="page-header">
-          <h1>Tenant Dashboard</h1>
-          <p>
-            View your rental details, agreement status, and monthly payment
-            history.
-          </p>
+    <main class="page">
+      <div id="backendStatus" class="sample-banner" hidden></div>
+
+      <div class="page-header">
+        <h1>Tenant Dashboard</h1>
+        <p>View your rental details, agreement status, and payment history.</p>
+      </div>
+
+      <!-- Tenant selector -->
+      <section class="card">
+        <h2 class="card-title">Select Tenant</h2>
+        <div class="field">
+          <label for="tenantSelect">Tenant Email</label>
+          <select id="tenantSelect"></select>
         </div>
-
-        <div
-          id="sampleBanner"
-          class="sample-banner no-print"
-          hidden
-          role="status"
-        >
-          Showing <strong>sample data</strong> for demo. Agreements created in
-          the Agreement module appear here automatically via shared
-          <code>localStorage</code>.
+        <div class="btn-row">
+          <button type="button" class="btn" id="refreshBtn">Refresh</button>
+          <button type="button" class="btn-ghost btn" id="seedDemoBtn">Load Sample Data</button>
         </div>
+      </section>
 
-        <section class="no-print card animate-in" style="margin-bottom: 1rem">
-          <h2 class="card-title">
-            Switch tenant view
-            <span class="subtitle">Prototype identity selector</span>
-          </h2>
-          <div class="grid-2">
-            <div class="field" style="margin-bottom: 0">
-              <label for="tenantSelect">Active tenant email</label>
-              <select id="tenantSelect" aria-describedby="tenantSelectHint"></select>
-              <p id="tenantSelectHint" class="hint">
-                Matches agreements by <code>tenantEmail</code> (shared with
-                Member 3).
-              </p>
-            </div>
-            <div class="field" style="margin-bottom: 0; align-self: end">
-              <div class="btn-row" style="margin-top: 0">
-                <button type="button" class="btn-ghost btn" id="seedDemoBtn">
-                  Load sample data
-                </button>
-                <button type="button" class="btn-outline btn" id="refreshBtn">
-                  Refresh
-                </button>
-              </div>
-            </div>
+      <!-- Empty message -->
+      <div id="emptyState" class="card empty-state" hidden>
+        <strong>No rental agreement found</strong>
+        <p>Create an agreement first, or load sample data.</p>
+        <div class="btn-row" style="justify-content: center;">
+          <a class="btn" href="agreement.html">Go to Agreements</a>
+        </div>
+      </div>
+
+      <!-- Dashboard -->
+      <div id="dashboard" hidden>
+        <section class="tenant-hero">
+          <h2 id="heroName">-</h2>
+          <p id="heroEmail">-</p>
+          <div class="meta">
+            <span id="heroProperty">Property: -</span>
+            <span id="heroOwner">Owner: -</span>
+            <span>Agreement: <span id="heroStatus" class="badge">-</span></span>
           </div>
         </section>
 
-        <div id="emptyState" class="card empty-state animate-in" hidden>
-          <strong>No rental agreement found</strong>
-          Ask the owner to create an agreement for this tenant, or load sample
-          data to explore the dashboard.
-          <div class="btn-row" style="justify-content: center; margin-top: 1rem">
-            <a class="btn" href="agreement.html">Go to Agreements</a>
-            <button type="button" class="btn-outline btn" id="emptySeedBtn">
-              Load sample data
-            </button>
-          </div>
+        <div class="grid-3">
+          <article class="card">
+            <p class="stat-label">Monthly Rent</p>
+            <p class="stat-value" id="statRent">-</p>
+          </article>
+          <article class="card">
+            <p class="stat-label">Security Deposit</p>
+            <p class="stat-value" id="statDeposit">-</p>
+          </article>
+          <article class="card">
+            <p class="stat-label">This Month</p>
+            <p class="stat-value"><span id="statMonthStatus" class="badge">-</span></p>
+          </article>
         </div>
 
-        <div id="dashboard" hidden>
-          <section class="tenant-hero" id="tenantHero" aria-live="polite">
-            <h2 id="heroName">—</h2>
-            <p id="heroEmail">—</p>
-            <div class="meta">
-              <span id="heroProperty">Property: —</span>
-              <span id="heroOwner">Owner: —</span>
-              <span id="heroStatusWrap"
-                >Agreement: <span id="heroStatus" class="badge">—</span></span
-              >
-            </div>
+        <div class="grid-2">
+          <section class="card">
+            <h2 class="card-title">Tenant Information</h2>
+            <p><strong>Name:</strong> <span id="infoTenantName">-</span></p>
+            <p><strong>Email:</strong> <span id="infoEmail">-</span></p>
+            <p><strong>Phone:</strong> <span id="infoPhone">-</span></p>
+            <p><strong>Type:</strong> <span id="infoType">-</span></p>
           </section>
 
-          <div class="grid-3" style="margin-bottom: 1rem">
-            <article class="card animate-in animate-in-delay-1">
-              <p class="stat-label">Monthly rent</p>
-              <p class="stat-value" id="statRent">—</p>
-            </article>
-            <article class="card animate-in animate-in-delay-2">
-              <p class="stat-label">Security deposit</p>
-              <p class="stat-value" id="statDeposit">—</p>
-            </article>
-            <article class="card animate-in animate-in-delay-3">
-              <p class="stat-label">This month</p>
-              <p class="stat-value" style="font-size: 1.25rem">
-                <span id="statMonthStatus" class="badge">—</span>
-              </p>
-            </article>
-          </div>
-
-          <div class="grid-2" style="margin-bottom: 1rem">
-            <section class="card animate-in animate-in-delay-1">
-              <h2 class="card-title">Tenant information</h2>
-              <dl class="info-grid" id="tenantInfo">
-                <div class="info-item">
-                  <dt>Tenant name</dt>
-                  <dd id="infoTenantName">—</dd>
-                </div>
-                <div class="info-item">
-                  <dt>Email</dt>
-                  <dd id="infoEmail">—</dd>
-                </div>
-                <div class="info-item">
-                  <dt>Phone</dt>
-                  <dd id="infoPhone">—</dd>
-                </div>
-                <div class="info-item">
-                  <dt>Tenant type</dt>
-                  <dd id="infoType">—</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section class="card animate-in animate-in-delay-2">
-              <h2 class="card-title">Property &amp; owner</h2>
-              <dl class="info-grid">
-                <div class="info-item">
-                  <dt>Property address</dt>
-                  <dd id="infoAddress">—</dd>
-                </div>
-                <div class="info-item">
-                  <dt>Owner name</dt>
-                  <dd id="infoOwner">—</dd>
-                </div>
-                <div class="info-item">
-                  <dt>Agreement ID</dt>
-                  <dd id="infoAgreementId">—</dd>
-                </div>
-                <div class="info-item">
-                  <dt>Renewal period</dt>
-                  <dd id="infoRenewal">—</dd>
-                </div>
-              </dl>
-            </section>
-          </div>
-
-          <section class="card animate-in" style="margin-bottom: 1rem">
-            <h2 class="card-title">
-              Rental agreement details
-              <span id="agreementStatusBadge" class="badge">—</span>
-            </h2>
-            <dl class="info-grid">
-              <div class="info-item">
-                <dt>Start date</dt>
-                <dd id="infoStart">—</dd>
-              </div>
-              <div class="info-item">
-                <dt>End date</dt>
-                <dd id="infoEnd">—</dd>
-              </div>
-              <div class="info-item">
-                <dt>Monthly rent</dt>
-                <dd id="infoRent">—</dd>
-              </div>
-              <div class="info-item">
-                <dt>Security deposit</dt>
-                <dd id="infoDeposit">—</dd>
-              </div>
-              <div class="info-item">
-                <dt>Document</dt>
-                <dd id="infoDocument">—</dd>
-              </div>
-              <div class="info-item">
-                <dt>Created</dt>
-                <dd id="infoCreated">—</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="card animate-in">
-            <h2 class="card-title">
-              Payment history
-              <span class="subtitle">Paid · Pending · Overdue</span>
-            </h2>
-
-            <div
-              id="paymentAlert"
-              class="alert alert-warning no-print"
-              hidden
-            ></div>
-
-            <div class="table-wrap">
-              <table class="data-table" id="paymentTable">
-                <thead>
-                  <tr>
-                    <th>Month</th>
-                    <th>Due date</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Paid on</th>
-                    <th class="no-print">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="paymentTableBody"></tbody>
-              </table>
-            </div>
-
-            <div
-              id="paymentEmpty"
-              class="empty-state"
-              hidden
-            >
-              <strong>No payments yet</strong>
-              Payment rows will appear once an agreement is linked.
-            </div>
+          <section class="card">
+            <h2 class="card-title">Property and Owner</h2>
+            <p><strong>Address:</strong> <span id="infoAddress">-</span></p>
+            <p><strong>Owner:</strong> <span id="infoOwner">-</span></p>
+            <p><strong>Agreement ID:</strong> <span id="infoAgreementId">-</span></p>
+            <p><strong>Renewal:</strong> <span id="infoRenewal">-</span></p>
           </section>
         </div>
-      </main>
 
-      <footer class="site-footer">RentEase · Tenant Module</footer>
-    </div>
+        <section class="card">
+          <h2 class="card-title">
+            Agreement Details
+            <span id="agreementStatusBadge" class="badge">-</span>
+          </h2>
+          <p><strong>Start Date:</strong> <span id="infoStart">-</span></p>
+          <p><strong>End Date:</strong> <span id="infoEnd">-</span></p>
+          <p><strong>Monthly Rent:</strong> <span id="infoRent">-</span></p>
+          <p><strong>Security Deposit:</strong> <span id="infoDeposit">-</span></p>
+          <p><strong>Document:</strong> <span id="infoDocument">-</span></p>
+        </section>
 
-    <div
-      class="modal-backdrop"
-      id="payModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="payModalTitle"
-      hidden
-    >
-      <div class="modal">
-        <h3 id="payModalTitle">Record rent payment</h3>
-        <p id="payModalDesc">Confirm payment for the selected month.</p>
-        <div class="field">
-          <label for="payMethod">Payment method</label>
-          <select id="payMethod">
-            <option value="UPI">UPI</option>
-            <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Cash">Cash</option>
-            <option value="Card">Card</option>
-          </select>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn" id="confirmPayBtn">
-            Mark as paid
-          </button>
-          <button type="button" class="btn-ghost btn" id="cancelPayBtn">
-            Cancel
-          </button>
-        </div>
+        <section class="card">
+          <h2 class="card-title">Payment History</h2>
+          <div id="paymentAlert" class="alert alert-warning" hidden></div>
+          <div class="table-wrap">
+            <table class="data-table" id="paymentTable">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Due Date</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Paid On</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="paymentTableBody"></tbody>
+            </table>
+          </div>
+          <div id="paymentEmpty" class="empty-state" hidden>
+            <strong>No payments yet</strong>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">RentEase · Tenant Module (Member 4)</footer>
+  </div>
+
+  <!-- Pay modal -->
+  <div class="modal-backdrop" id="payModal" hidden>
+    <div class="modal">
+      <h3>Record Rent Payment</h3>
+      <p id="payModalDesc">Confirm payment for the selected month.</p>
+      <div class="field">
+        <label for="payMethod">Payment Method</label>
+        <select id="payMethod">
+          <option value="UPI">UPI</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Cash">Cash</option>
+          <option value="Card">Card</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="confirmPayBtn">Mark as Paid</button>
+        <button type="button" class="btn-ghost btn" id="cancelPayBtn">Cancel</button>
       </div>
     </div>
+  </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/config.js"></script>
-    <script src="js/db.js"></script>
-    <script src="js/tenant.js"></script>
-  </body>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/tenant.js"></script>
+</body>
 </html>

@@ -1,571 +1,500 @@
-/**
- * Tenant Dashboard — loads agreements/payments via RentEaseDB
- * (Supabase when js/config.js is set, otherwise localStorage).
- */
+/*
+  Member 4 – Tenant Dashboard
+  Course level: HTML + CSS + JavaScript (Units 1–3)
+  Uses: variables, functions, arrays, objects, DOM, events, conditions, loops
+  Data comes from RentEaseDB (Supabase or localStorage).
+*/
 
-(function () {
-  "use strict";
+var pendingPaymentId = null;
 
-  const DB = window.RentEaseDB;
-  if (!DB) {
-    console.error("RentEaseDB failed to load. Check js/db.js and js/config.js.");
+/* ---------- helpers ---------- */
+
+function getToday() {
+  var d = new Date();
+  var y = d.getFullYear();
+  var m = d.getMonth() + 1;
+  var day = d.getDate();
+  if (m < 10) m = "0" + m;
+  if (day < 10) day = "0" + day;
+  return y + "-" + m + "-" + day;
+}
+
+function formatMoney(amount) {
+  var n = Number(amount);
+  if (isNaN(n)) return "-";
+  return "₹" + n.toLocaleString("en-IN");
+}
+
+function formatDate(iso) {
+  if (!iso) return "-";
+  var parts = String(iso).slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return parts[2] + "/" + parts[1] + "/" + parts[0];
+}
+
+function formatMonth(ym) {
+  if (!ym || ym.length < 7) return ym || "-";
+  var months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  var y = ym.split("-")[0];
+  var m = Number(ym.split("-")[1]) - 1;
+  return months[m] + " " + y;
+}
+
+function getAgreementStatus(agreement) {
+  if (!agreement || !agreement.endDate) return "Expired";
+  if (agreement.endDate < getToday()) return "Expired";
+  return "Active";
+}
+
+function getPaymentStatus(payment) {
+  if (payment.paidDate || payment.status === "Paid") return "Paid";
+  if (payment.dueDate && payment.dueDate < getToday()) return "Overdue";
+  return "Pending";
+}
+
+function badgeClass(status) {
+  if (status === "Paid" || status === "Active") return "badge badge-paid";
+  if (status === "Pending") return "badge badge-pending";
+  if (status === "Overdue" || status === "Expired") return "badge badge-overdue";
+  return "badge";
+}
+
+function setText(id, value) {
+  var el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+function setBadge(id, status) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = status;
+  el.className = badgeClass(status);
+}
+
+/* ---------- payment schedule ---------- */
+
+function addMonths(ym, count) {
+  var parts = ym.split("-");
+  var y = Number(parts[0]);
+  var m = Number(parts[1]) - 1 + count;
+  var d = new Date(y, m, 1);
+  var mm = d.getMonth() + 1;
+  if (mm < 10) mm = "0" + mm;
+  return d.getFullYear() + "-" + mm;
+}
+
+function dueDateForMonth(ym) {
+  return ym + "-05";
+}
+
+function currentYearMonth() {
+  return getToday().slice(0, 7);
+}
+
+async function ensurePayments(agreement, payments) {
+  if (!agreement || !agreement.startDate) return payments;
+
+  var startYm = agreement.startDate.slice(0, 7);
+  var endYm = agreement.endDate ? agreement.endDate.slice(0, 7) : currentYearMonth();
+  var lastYm = endYm < currentYearMonth() ? endYm : currentYearMonth();
+
+  var existing = {};
+  for (var i = 0; i < payments.length; i++) {
+    if (payments[i].agreementId === agreement.agreementId) {
+      existing[payments[i].month] = true;
+    }
+  }
+
+  var added = false;
+  var ym = startYm;
+  var guard = 0;
+  while (ym <= lastYm && guard < 48) {
+    if (!existing[ym]) {
+      var due = dueDateForMonth(ym);
+      payments.push({
+        id: "pay_" + agreement.agreementId + "_" + ym,
+        agreementId: agreement.agreementId,
+        tenantEmail: agreement.tenantEmail,
+        month: ym,
+        amount: Number(agreement.monthlyRent) || 0,
+        dueDate: due,
+        paidDate: null,
+        status: due < getToday() ? "Overdue" : "Pending",
+        method: null
+      });
+      added = true;
+    }
+    ym = addMonths(ym, 1);
+    guard = guard + 1;
+  }
+
+  if (added) {
+    await RentEaseDB.savePayments(payments);
+  }
+  return payments;
+}
+
+/* ---------- sample data ---------- */
+
+async function loadSampleData() {
+  var agreement = {
+    agreementId: "AGR-2025-0142",
+    ownerName: "Priya Sharma",
+    tenantName: "Arjun Mehta",
+    tenantEmail: "arjun.mehta@email.com",
+    tenantPhone: "+91 98765 43210",
+    tenantType: "Individual",
+    propertyAddress: "Flat 4B, Lakeview Residency, Indiranagar, Bengaluru",
+    monthlyRent: 28000,
+    securityDeposit: 84000,
+    startDate: "2025-04-01",
+    endDate: "2026-02-28",
+    renewalPeriod: "11 Months",
+    documentName: "agreement.pdf",
+    createdAt: "2025-03-28T10:00:00.000Z",
+    _sample: true
+  };
+
+  await RentEaseDB.upsertAgreement(agreement);
+
+  var payments = [
+    {
+      id: "pay_AGR-2025-0142_2025-10",
+      agreementId: "AGR-2025-0142",
+      tenantEmail: "arjun.mehta@email.com",
+      month: "2025-10",
+      amount: 28000,
+      dueDate: "2025-10-05",
+      paidDate: "2025-10-05",
+      status: "Paid",
+      method: "UPI",
+      _sample: true
+    },
+    {
+      id: "pay_AGR-2025-0142_2025-11",
+      agreementId: "AGR-2025-0142",
+      tenantEmail: "arjun.mehta@email.com",
+      month: "2025-11",
+      amount: 28000,
+      dueDate: "2025-11-05",
+      paidDate: "2025-11-05",
+      status: "Paid",
+      method: "Bank Transfer",
+      _sample: true
+    },
+    {
+      id: "pay_AGR-2025-0142_2025-12",
+      agreementId: "AGR-2025-0142",
+      tenantEmail: "arjun.mehta@email.com",
+      month: "2025-12",
+      amount: 28000,
+      dueDate: "2025-12-05",
+      paidDate: null,
+      status: "Overdue",
+      method: null,
+      _sample: true
+    }
+  ];
+
+  await RentEaseDB.savePayments(payments);
+  RentEaseDB.setCurrentTenantEmail("arjun.mehta@email.com");
+  alert("Sample data loaded.");
+  await refreshDashboard();
+}
+
+/* ---------- UI ---------- */
+
+function fillTenantSelect(agreements, selectedEmail) {
+  var select = document.getElementById("tenantSelect");
+  select.innerHTML = "";
+
+  var emails = [];
+  for (var i = 0; i < agreements.length; i++) {
+    var email = agreements[i].tenantEmail;
+    if (email && emails.indexOf(email) === -1) {
+      emails.push(email);
+    }
+  }
+
+  if (emails.length === 0) {
+    var opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No tenants found";
+    select.appendChild(opt);
     return;
   }
 
-  /** @type {string | null} */
-  let pendingPaymentId = null;
-
-  const els = {
-    sampleBanner: document.getElementById("sampleBanner"),
-    tenantSelect: document.getElementById("tenantSelect"),
-    seedDemoBtn: document.getElementById("seedDemoBtn"),
-    emptySeedBtn: document.getElementById("emptySeedBtn"),
-    refreshBtn: document.getElementById("refreshBtn"),
-    emptyState: document.getElementById("emptyState"),
-    dashboard: document.getElementById("dashboard"),
-    heroName: document.getElementById("heroName"),
-    heroEmail: document.getElementById("heroEmail"),
-    heroProperty: document.getElementById("heroProperty"),
-    heroOwner: document.getElementById("heroOwner"),
-    heroStatus: document.getElementById("heroStatus"),
-    statRent: document.getElementById("statRent"),
-    statDeposit: document.getElementById("statDeposit"),
-    statMonthStatus: document.getElementById("statMonthStatus"),
-    infoTenantName: document.getElementById("infoTenantName"),
-    infoEmail: document.getElementById("infoEmail"),
-    infoPhone: document.getElementById("infoPhone"),
-    infoType: document.getElementById("infoType"),
-    infoAddress: document.getElementById("infoAddress"),
-    infoOwner: document.getElementById("infoOwner"),
-    infoAgreementId: document.getElementById("infoAgreementId"),
-    infoRenewal: document.getElementById("infoRenewal"),
-    infoStart: document.getElementById("infoStart"),
-    infoEnd: document.getElementById("infoEnd"),
-    infoRent: document.getElementById("infoRent"),
-    infoDeposit: document.getElementById("infoDeposit"),
-    infoDocument: document.getElementById("infoDocument"),
-    infoCreated: document.getElementById("infoCreated"),
-    agreementStatusBadge: document.getElementById("agreementStatusBadge"),
-    paymentTableBody: document.getElementById("paymentTableBody"),
-    paymentEmpty: document.getElementById("paymentEmpty"),
-    paymentAlert: document.getElementById("paymentAlert"),
-    payModal: document.getElementById("payModal"),
-    payModalDesc: document.getElementById("payModalDesc"),
-    payMethod: document.getElementById("payMethod"),
-    confirmPayBtn: document.getElementById("confirmPayBtn"),
-    cancelPayBtn: document.getElementById("cancelPayBtn"),
-  };
-
-  function formatMoney(amount) {
-    const n = Number(amount);
-    if (!Number.isFinite(n)) return "—";
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 0,
-    }).format(n);
-  }
-
-  function formatDate(iso) {
-    if (!iso) return "—";
-    const d = new Date(iso + (String(iso).length === 10 ? "T00:00:00" : ""));
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  }
-
-  function formatMonthLabel(ym) {
-    if (!ym || ym.length < 7) return ym || "—";
-    const [y, m] = ym.split("-").map(Number);
-    const d = new Date(y, m - 1, 1);
-    return d.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-  }
-
-  function todayISO() {
-    return new Date().toISOString().slice(0, 10);
-  }
-
-  function currentYearMonth() {
-    return todayISO().slice(0, 7);
-  }
-
-  function pad2(n) {
-    return String(n).padStart(2, "0");
-  }
-
-  function addMonths(ym, count) {
-    const [y, m] = ym.split("-").map(Number);
-    const date = new Date(y, m - 1 + count, 1);
-    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
-  }
-
-  function dueDateForMonth(ym, day) {
-    const dueDay = day === undefined ? 5 : day;
-    const [y, m] = ym.split("-").map(Number);
-    const lastDay = new Date(y, m, 0).getDate();
-    const d = Math.min(dueDay, lastDay);
-    return `${y}-${pad2(m)}-${pad2(d)}`;
-  }
-
-  function computePaymentStatus(payment) {
-    if (payment.paidDate || payment.status === "Paid") return "Paid";
-    if (payment.dueDate && payment.dueDate < todayISO()) return "Overdue";
-    return "Pending";
-  }
-
-  async function refreshPaymentStatuses(payments) {
-    let changed = false;
-    const next = payments.map((p) => {
-      const status = computePaymentStatus(p);
-      if (status !== p.status) {
-        changed = true;
-        return { ...p, status };
-      }
-      return p;
-    });
-    if (changed) await DB.savePayments(next);
-    return next;
-  }
-
-  async function ensurePaymentSchedule(agreement, payments) {
-    if (!agreement || !agreement.startDate) return payments;
-
-    const startYm = agreement.startDate.slice(0, 7);
-    const endCap = agreement.endDate
-      ? agreement.endDate.slice(0, 7)
-      : currentYearMonth();
-    const lastYm =
-      endCap < currentYearMonth() ? endCap : currentYearMonth();
-
-    let ym = startYm;
-    let guard = 0;
-    const existing = new Set(
-      payments
-        .filter(
-          (p) =>
-            p.agreementId === agreement.agreementId ||
-            (p.tenantEmail || "").toLowerCase() ===
-              (agreement.tenantEmail || "").toLowerCase()
-        )
-        .map((p) => p.month)
-    );
-
-    const additions = [];
-    while (ym <= lastYm && guard < 48) {
-      if (!existing.has(ym)) {
-        const due = dueDateForMonth(ym, 5);
-        additions.push({
-          id: `pay_${agreement.agreementId}_${ym}`,
-          agreementId: agreement.agreementId,
-          tenantEmail: agreement.tenantEmail,
-          month: ym,
-          amount: Number(agreement.monthlyRent) || 0,
-          dueDate: due,
-          paidDate: null,
-          status: due < todayISO() ? "Overdue" : "Pending",
-          method: null,
-        });
-      }
-      ym = addMonths(ym, 1);
-      guard += 1;
+  for (var j = 0; j < emails.length; j++) {
+    var option = document.createElement("option");
+    option.value = emails[j];
+    option.textContent = emails[j];
+    if (selectedEmail && emails[j].toLowerCase() === selectedEmail.toLowerCase()) {
+      option.selected = true;
     }
-
-    if (additions.length === 0) return payments;
-    const merged = [...payments, ...additions];
-    await DB.savePayments(merged);
-    return merged;
+    select.appendChild(option);
   }
+}
 
-  function uniqueTenantEmails(agreements) {
-    const map = new Map();
-    for (const a of agreements) {
-      const email = (a.tenantEmail || "").trim().toLowerCase();
-      if (!email) continue;
-      if (!map.has(email)) {
-        map.set(email, {
-          email: a.tenantEmail.trim(),
-          name: a.tenantName || email,
-        });
-      }
-    }
-    return [...map.values()];
-  }
-
-  function pickAgreementForTenant(agreements, email) {
-    const needle = (email || "").toLowerCase();
-    const matches = agreements.filter(
-      (a) => (a.tenantEmail || "").toLowerCase() === needle
-    );
-    if (matches.length === 0) return null;
-    matches.sort((a, b) => {
-      const sa = DB.deriveStatus(a) === "Active" ? 1 : 0;
-      const sb = DB.deriveStatus(b) === "Active" ? 1 : 0;
-      if (sb !== sa) return sb - sa;
-      return String(b.createdAt || b.startDate || "").localeCompare(
-        String(a.createdAt || a.startDate || "")
-      );
-    });
-    return matches[0];
-  }
-
-  function badgeClass(status) {
-    switch (status) {
-      case "Paid":
-      case "Active":
-        return "badge badge-paid";
-      case "Pending":
-        return "badge badge-pending";
-      case "Overdue":
-      case "Expired":
-        return "badge badge-overdue";
-      default: {
-        const _exhaustive = status;
-        void _exhaustive;
-        return "badge";
+function findAgreement(agreements, email) {
+  var match = null;
+  for (var i = 0; i < agreements.length; i++) {
+    if ((agreements[i].tenantEmail || "").toLowerCase() === (email || "").toLowerCase()) {
+      if (!match || getAgreementStatus(agreements[i]) === "Active") {
+        match = agreements[i];
       }
     }
   }
+  return match;
+}
 
-  async function seedDemoData() {
-    const agreements = [
-      {
-        agreementId: "AGR-2025-0142",
-        ownerName: "Priya Sharma",
-        tenantName: "Arjun Mehta",
-        tenantEmail: "arjun.mehta@email.com",
-        tenantPhone: "+91 98765 43210",
-        tenantType: "Individual",
-        propertyAddress: "Flat 4B, Lakeview Residency, Indiranagar, Bengaluru",
-        monthlyRent: 28000,
-        securityDeposit: 84000,
-        startDate: "2025-04-01",
-        endDate: "2026-02-28",
-        renewalPeriod: "11 Months",
-        documentName: "agreement.pdf",
-        createdAt: "2025-03-28T10:00:00.000Z",
-        _sample: true,
-      },
-      {
-        agreementId: "AGR-2024-0088",
-        ownerName: "Priya Sharma",
-        tenantName: "Nexa Soft Pvt Ltd",
-        tenantEmail: "accounts@nexasoft.in",
-        tenantPhone: "+91 98001 12233",
-        tenantType: "Company",
-        propertyAddress: "Unit 12, Tech Park Phase 2, Whitefield, Bengaluru",
-        monthlyRent: 95000,
-        securityDeposit: 285000,
-        startDate: "2024-01-01",
-        endDate: "2024-11-30",
-        renewalPeriod: "11 Months",
-        documentName: "nexa-lease.pdf",
-        createdAt: "2023-12-15T09:00:00.000Z",
-        _sample: true,
-      },
-    ];
+function showEmpty() {
+  document.getElementById("dashboard").hidden = true;
+  document.getElementById("emptyState").hidden = false;
+}
 
-    const payments = [];
-    for (const agr of agreements) {
-      await DB.upsertAgreement(agr);
-      let ym = agr.startDate.slice(0, 7);
-      const endYm = agr.endDate.slice(0, 7);
-      const last = endYm < currentYearMonth() ? endYm : currentYearMonth();
-      let i = 0;
-      while (ym <= last && i < 24) {
-        const due = dueDateForMonth(ym, 5);
-        const isPast = due < todayISO();
-        const isCurrent = ym === currentYearMonth();
-        let status = "Pending";
-        let paidDate = null;
-        let method = null;
-        if (!isCurrent && isPast) {
-          status = "Paid";
-          paidDate = due;
-          method = i % 2 === 0 ? "UPI" : "Bank Transfer";
-        } else if (isPast) {
-          status = "Overdue";
-        }
-        payments.push({
-          id: `pay_${agr.agreementId}_${ym}`,
-          agreementId: agr.agreementId,
-          tenantEmail: agr.tenantEmail,
-          month: ym,
-          amount: agr.monthlyRent,
-          dueDate: due,
-          paidDate,
-          status,
-          method,
-          _sample: true,
-        });
-        ym = addMonths(ym, 1);
-        i += 1;
-      }
-    }
+function showDashboard() {
+  document.getElementById("emptyState").hidden = true;
+  document.getElementById("dashboard").hidden = false;
+}
 
-    await DB.savePayments(payments);
-    DB.setCurrentTenantEmail("arjun.mehta@email.com");
-  }
+function renderPayments(agreement, payments) {
+  var body = document.getElementById("paymentTableBody");
+  body.innerHTML = "";
 
-  function setBadge(el, status) {
-    el.textContent = status;
-    el.className = badgeClass(status);
-  }
-
-  function fillTenantSelect(tenants, selectedEmail) {
-    const select = els.tenantSelect;
-    select.innerHTML = "";
-    if (tenants.length === 0) {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "No tenants in storage";
-      select.appendChild(opt);
-      return;
-    }
-    for (const t of tenants) {
-      const opt = document.createElement("option");
-      opt.value = t.email;
-      opt.textContent = `${t.name} (${t.email})`;
-      if (
-        selectedEmail &&
-        t.email.toLowerCase() === selectedEmail.toLowerCase()
-      ) {
-        opt.selected = true;
-      }
-      select.appendChild(opt);
+  var rows = [];
+  for (var i = 0; i < payments.length; i++) {
+    if (payments[i].agreementId === agreement.agreementId) {
+      var p = payments[i];
+      p.status = getPaymentStatus(p);
+      rows.push(p);
     }
   }
 
-  function renderPayments(agreement, payments) {
-    const body = els.paymentTableBody;
-    body.innerHTML = "";
+  // sort newest first (simple bubble by month string)
+  rows.sort(function (a, b) {
+    if (a.month < b.month) return 1;
+    if (a.month > b.month) return -1;
+    return 0;
+  });
 
-    const rows = payments
-      .filter(
-        (p) =>
-          p.agreementId === agreement.agreementId ||
-          (p.tenantEmail || "").toLowerCase() ===
-            (agreement.tenantEmail || "").toLowerCase()
-      )
-      .map((p) => ({ ...p, status: computePaymentStatus(p) }))
-      .sort((a, b) => String(b.month).localeCompare(String(a.month)));
+  var alertBox = document.getElementById("paymentAlert");
+  var emptyBox = document.getElementById("paymentEmpty");
 
-    if (rows.length === 0) {
-      els.paymentEmpty.hidden = false;
-      els.paymentAlert.hidden = true;
-      return;
+  if (rows.length === 0) {
+    emptyBox.hidden = false;
+    alertBox.hidden = true;
+    setText("statMonthStatus", "-");
+    return;
+  }
+  emptyBox.hidden = true;
+
+  var overdueCount = 0;
+  for (var o = 0; o < rows.length; o++) {
+    if (rows[o].status === "Overdue") overdueCount = overdueCount + 1;
+  }
+  if (overdueCount > 0) {
+    alertBox.hidden = false;
+    alertBox.textContent = "You have " + overdueCount + " overdue payment(s).";
+  } else {
+    alertBox.hidden = true;
+  }
+
+  var thisMonth = currentYearMonth();
+  var monthStatus = "-";
+  for (var t = 0; t < rows.length; t++) {
+    if (rows[t].month === thisMonth) {
+      monthStatus = rows[t].status;
     }
-    els.paymentEmpty.hidden = true;
+  }
+  setBadge("statMonthStatus", monthStatus);
 
-    const overdueCount = rows.filter((r) => r.status === "Overdue").length;
-    if (overdueCount > 0) {
-      els.paymentAlert.hidden = false;
-      els.paymentAlert.textContent = `You have ${overdueCount} overdue payment${
-        overdueCount > 1 ? "s" : ""
-      }. Please clear dues to stay in good standing.`;
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r];
+    var tr = document.createElement("tr");
+
+    var tdMonth = document.createElement("td");
+    tdMonth.textContent = formatMonth(row.month);
+    tr.appendChild(tdMonth);
+
+    var tdDue = document.createElement("td");
+    tdDue.textContent = formatDate(row.dueDate);
+    tr.appendChild(tdDue);
+
+    var tdAmount = document.createElement("td");
+    tdAmount.className = "amount";
+    tdAmount.textContent = formatMoney(row.amount);
+    tr.appendChild(tdAmount);
+
+    var tdStatus = document.createElement("td");
+    var span = document.createElement("span");
+    span.className = badgeClass(row.status);
+    span.textContent = row.status;
+    tdStatus.appendChild(span);
+    tr.appendChild(tdStatus);
+
+    var tdPaid = document.createElement("td");
+    tdPaid.textContent = row.paidDate ? formatDate(row.paidDate) : "-";
+    tr.appendChild(tdPaid);
+
+    var tdAction = document.createElement("td");
+    if (row.status !== "Paid") {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn";
+      btn.textContent = "Pay Now";
+      (function (id, amount, month) {
+        btn.onclick = function () {
+          openPayModal(id, amount, month);
+        };
+      })(row.id, row.amount, row.month);
+      tdAction.appendChild(btn);
     } else {
-      els.paymentAlert.hidden = true;
+      tdAction.textContent = row.method || "Paid";
     }
+    tr.appendChild(tdAction);
 
-    const current = currentYearMonth();
-    const thisMonth = rows.find((r) => r.month === current);
-    if (!thisMonth) {
-      els.statMonthStatus.textContent =
-        DB.deriveStatus(agreement) === "Expired" ? "N/A" : "—";
-      els.statMonthStatus.className = "badge";
-    } else {
-      setBadge(els.statMonthStatus, thisMonth.status);
-    }
+    body.appendChild(tr);
+  }
+}
 
-    for (const row of rows) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${formatMonthLabel(row.month)}</td>
-        <td>${formatDate(row.dueDate)}</td>
-        <td class="amount">${formatMoney(row.amount)}</td>
-        <td><span class="${badgeClass(row.status)}">${row.status}</span></td>
-        <td>${row.paidDate ? formatDate(row.paidDate) : "—"}</td>
-        <td class="no-print"></td>
-      `;
-      const actionCell = tr.lastElementChild;
-      if (row.status !== "Paid") {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn";
-        btn.style.padding = "0.35rem 0.75rem";
-        btn.style.fontSize = "0.82rem";
-        btn.textContent = "Pay now";
-        btn.addEventListener("click", () => openPayModal(row));
-        actionCell.appendChild(btn);
-      } else {
-        actionCell.textContent = row.method || "Paid";
-      }
-      body.appendChild(tr);
+function renderAgreement(agreement) {
+  var status = getAgreementStatus(agreement);
+
+  setText("heroName", agreement.tenantName || "Tenant");
+  setText("heroEmail", agreement.tenantEmail || "");
+  setText("heroProperty", "Property: " + (agreement.propertyAddress || "-"));
+  setText("heroOwner", "Owner: " + (agreement.ownerName || "-"));
+  setBadge("heroStatus", status);
+
+  setText("statRent", formatMoney(agreement.monthlyRent));
+  setText("statDeposit", formatMoney(agreement.securityDeposit));
+
+  setText("infoTenantName", agreement.tenantName || "-");
+  setText("infoEmail", agreement.tenantEmail || "-");
+  setText("infoPhone", agreement.tenantPhone || "-");
+  setText("infoType", agreement.tenantType || "-");
+  setText("infoAddress", agreement.propertyAddress || "-");
+  setText("infoOwner", agreement.ownerName || "-");
+  setText("infoAgreementId", agreement.agreementId || "-");
+  setText("infoRenewal", agreement.renewalPeriod || "-");
+  setText("infoStart", formatDate(agreement.startDate));
+  setText("infoEnd", formatDate(agreement.endDate));
+  setText("infoRent", formatMoney(agreement.monthlyRent));
+  setText("infoDeposit", formatMoney(agreement.securityDeposit));
+  setText("infoDocument", agreement.documentName || "-");
+  setBadge("agreementStatusBadge", status);
+}
+
+async function refreshDashboard() {
+  if (!window.RentEaseDB) {
+    alert("Data layer not loaded.");
+    return;
+  }
+
+  var agreements = await RentEaseDB.listAgreements();
+  if (!agreements || agreements.length === 0) {
+    fillTenantSelect([], "");
+    showEmpty();
+    return;
+  }
+
+  var current = RentEaseDB.getCurrentTenantEmail() || agreements[0].tenantEmail;
+  fillTenantSelect(agreements, current);
+
+  var agreement = findAgreement(agreements, current);
+  if (!agreement) {
+    showEmpty();
+    return;
+  }
+
+  RentEaseDB.setCurrentTenantEmail(agreement.tenantEmail);
+  showDashboard();
+  renderAgreement(agreement);
+
+  var payments = await RentEaseDB.listPayments();
+  payments = await ensurePayments(agreement, payments);
+  renderPayments(agreement, payments);
+}
+
+/* ---------- payment modal ---------- */
+
+function openPayModal(id, amount, month) {
+  pendingPaymentId = id;
+  document.getElementById("payModalDesc").textContent =
+    "Confirm payment of " + formatMoney(amount) + " for " + formatMonth(month) + ".";
+  document.getElementById("payModal").hidden = false;
+  document.getElementById("payModal").classList.add("open");
+}
+
+function closePayModal() {
+  pendingPaymentId = null;
+  document.getElementById("payModal").classList.remove("open");
+  document.getElementById("payModal").hidden = true;
+}
+
+async function confirmPayment() {
+  if (!pendingPaymentId) return;
+
+  var payments = await RentEaseDB.listPayments();
+  for (var i = 0; i < payments.length; i++) {
+    if (payments[i].id === pendingPaymentId) {
+      payments[i].status = "Paid";
+      payments[i].paidDate = getToday();
+      payments[i].method = document.getElementById("payMethod").value;
     }
   }
 
-  async function renderDashboard(agreement) {
-    const status = DB.deriveStatus(agreement);
-
-    els.heroName.textContent = agreement.tenantName || "Tenant";
-    els.heroEmail.textContent = agreement.tenantEmail || "";
-    els.heroProperty.textContent = `Property: ${
-      agreement.propertyAddress || "—"
-    }`;
-    els.heroOwner.textContent = `Owner: ${agreement.ownerName || "—"}`;
-    setBadge(els.heroStatus, status);
-
-    els.statRent.textContent = formatMoney(agreement.monthlyRent);
-    els.statDeposit.textContent = formatMoney(agreement.securityDeposit);
-
-    els.infoTenantName.textContent = agreement.tenantName || "—";
-    els.infoEmail.textContent = agreement.tenantEmail || "—";
-    els.infoPhone.textContent = agreement.tenantPhone || "—";
-    els.infoType.textContent = agreement.tenantType || "—";
-    els.infoAddress.textContent = agreement.propertyAddress || "—";
-    els.infoOwner.textContent = agreement.ownerName || "—";
-    els.infoAgreementId.textContent = agreement.agreementId || "—";
-    els.infoRenewal.textContent = agreement.renewalPeriod || "—";
-    els.infoStart.textContent = formatDate(agreement.startDate);
-    els.infoEnd.textContent = formatDate(agreement.endDate);
-    els.infoRent.textContent = formatMoney(agreement.monthlyRent);
-    els.infoDeposit.textContent = formatMoney(agreement.securityDeposit);
-    els.infoDocument.textContent = agreement.documentName || "—";
-    els.infoCreated.textContent = agreement.createdAt
-      ? formatDate(String(agreement.createdAt).slice(0, 10))
-      : "—";
-    setBadge(els.agreementStatusBadge, status);
-
-    let payments = await refreshPaymentStatuses(await DB.listPayments());
-    payments = await ensurePaymentSchedule(agreement, payments);
-    payments = await refreshPaymentStatuses(payments);
-    renderPayments(agreement, payments);
-
-    const showingSample = Boolean(agreement._sample);
-    els.sampleBanner.hidden = !showingSample;
+  try {
+    await RentEaseDB.savePayments(payments);
+  } catch (err) {
+    alert("Saved locally. Cloud sync failed.");
   }
 
-  function showEmpty() {
-    els.dashboard.hidden = true;
-    els.emptyState.hidden = false;
-    els.sampleBanner.hidden = true;
-  }
+  closePayModal();
+  await refreshDashboard();
+}
 
-  function showDashboard() {
-    els.emptyState.hidden = true;
-    els.dashboard.hidden = false;
-  }
+/* ---------- events ---------- */
 
-  async function refresh() {
-    const agreements = await DB.listAgreements();
-    if (agreements.length === 0) {
-      fillTenantSelect([], "");
-      showEmpty();
-      return;
-    }
+document.getElementById("tenantSelect").onchange = async function () {
+  var email = document.getElementById("tenantSelect").value;
+  if (email) RentEaseDB.setCurrentTenantEmail(email);
+  await refreshDashboard();
+};
 
-    const tenants = uniqueTenantEmails(agreements);
-    let current =
-      DB.getCurrentTenantEmail() ||
-      (tenants[0] && tenants[0].email) ||
-      "";
+document.getElementById("refreshBtn").onclick = function () {
+  refreshDashboard();
+};
 
-    if (
-      current &&
-      !tenants.some((t) => t.email.toLowerCase() === current.toLowerCase())
-    ) {
-      current = tenants[0] ? tenants[0].email : "";
-    }
+document.getElementById("seedDemoBtn").onclick = function () {
+  loadSampleData();
+};
 
-    fillTenantSelect(tenants, current);
+document.getElementById("confirmPayBtn").onclick = function () {
+  confirmPayment();
+};
 
-    const agreement = pickAgreementForTenant(agreements, current);
-    if (!agreement) {
-      showEmpty();
-      return;
-    }
+document.getElementById("cancelPayBtn").onclick = function () {
+  closePayModal();
+};
 
-    DB.setCurrentTenantEmail(agreement.tenantEmail);
-    showDashboard();
-    await renderDashboard(agreement);
-  }
-
-  function openPayModal(payment) {
-    pendingPaymentId = payment.id;
-    els.payModalDesc.textContent = `Confirm payment of ${formatMoney(
-      payment.amount
-    )} for ${formatMonthLabel(payment.month)}.`;
-    els.payModal.hidden = false;
-    els.payModal.classList.add("open");
-    els.payMethod.focus();
-  }
-
-  function closePayModal() {
-    pendingPaymentId = null;
-    els.payModal.classList.remove("open");
-    els.payModal.hidden = true;
-  }
-
-  async function confirmPayment() {
-    if (!pendingPaymentId) return;
-    const payments = await DB.listPayments();
-    const idx = payments.findIndex((p) => p.id === pendingPaymentId);
-    if (idx === -1) {
-      closePayModal();
-      return;
-    }
-    payments[idx] = {
-      ...payments[idx],
-      status: "Paid",
-      paidDate: todayISO(),
-      method: els.payMethod.value || "UPI",
-    };
-    try {
-      await DB.savePayments(payments);
-    } catch (err) {
-      console.error(err);
-      alert("Payment saved locally; cloud sync failed. Check Supabase config.");
-    }
+document.getElementById("payModal").onclick = function (e) {
+  if (e.target === document.getElementById("payModal")) {
     closePayModal();
-    await refresh();
   }
+};
 
-  async function onSeed() {
-    await seedDemoData();
-    await refresh();
+/* ---------- start ---------- */
+
+async function start() {
+  var agreements = await RentEaseDB.listAgreements();
+  if (!agreements || agreements.length === 0) {
+    // keep empty; user can load sample or create agreement
   }
+  await refreshDashboard();
+}
 
-  els.tenantSelect.addEventListener("change", async () => {
-    const email = els.tenantSelect.value;
-    if (email) DB.setCurrentTenantEmail(email);
-    await refresh();
-  });
-
-  els.seedDemoBtn.addEventListener("click", onSeed);
-  if (els.emptySeedBtn) els.emptySeedBtn.addEventListener("click", onSeed);
-  els.refreshBtn.addEventListener("click", () => {
-    refresh();
-  });
-  els.confirmPayBtn.addEventListener("click", confirmPayment);
-  els.cancelPayBtn.addEventListener("click", closePayModal);
-
-  els.payModal.addEventListener("click", (e) => {
-    if (e.target === els.payModal) closePayModal();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && els.payModal.classList.contains("open")) {
-      closePayModal();
-    }
-  });
-
-  (async function init() {
-    const agreements = await DB.listAgreements();
-    if (agreements.length === 0) {
-      await seedDemoData();
-    }
-    await refresh();
-  })();
-})();
+start();
