@@ -42,6 +42,7 @@
     return {
       agreementId: String(raw.agreementId || raw.agreement_id || "").trim(),
       ownerName: String(raw.ownerName || raw.owner_name || "").trim(),
+      ownerUserId: raw.ownerUserId || raw.owner_user_id || null,
       tenantName: String(raw.tenantName || raw.tenant_name || "").trim(),
       tenantEmail: String(raw.tenantEmail || raw.tenant_email || "").trim(),
       tenantPhone: String(raw.tenantPhone || raw.tenant_phone || "").trim(),
@@ -81,7 +82,7 @@
 
   function agreementToRow(a) {
     const n = normalizeAgreement(a);
-    return {
+    const row = {
       agreement_id: n.agreementId,
       owner_name: n.ownerName,
       tenant_name: n.tenantName,
@@ -98,6 +99,10 @@
       document_name: n.documentName,
       created_at: n.createdAt,
     };
+    if (n.ownerUserId) {
+      row.owner_user_id = n.ownerUserId;
+    }
+    return row;
   }
 
   function paymentToRow(p) {
@@ -196,6 +201,19 @@
   async function upsertAgreement(agreement) {
     const normalized = normalizeAgreement(agreement);
     const client = getClient();
+
+    // Attach logged-in owner id so each owner only owns their rows
+    if (client) {
+      try {
+        const sessionRes = await client.auth.getSession();
+        const user = sessionRes.data && sessionRes.data.session && sessionRes.data.session.user;
+        if (user && user.id) {
+          normalized.ownerUserId = user.id;
+        }
+      } catch (e) {
+        console.warn("Could not read owner session for agreement save.", e);
+      }
+    }
 
     // Always mirror locally
     const local = migrateLegacyLocal();

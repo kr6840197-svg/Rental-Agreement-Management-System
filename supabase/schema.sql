@@ -3,6 +3,7 @@
 create table if not exists public.agreements (
   agreement_id text primary key,
   owner_name text not null default '',
+  owner_user_id uuid references auth.users (id),
   tenant_name text not null default '',
   tenant_email text not null default '',
   tenant_phone text not null default '',
@@ -17,6 +18,9 @@ create table if not exists public.agreements (
   document_name text not null default 'agreement.pdf',
   created_at timestamptz not null default now()
 );
+
+create index if not exists agreements_owner_user_id_idx
+  on public.agreements (owner_user_id);
 
 create table if not exists public.payments (
   id text primary key,
