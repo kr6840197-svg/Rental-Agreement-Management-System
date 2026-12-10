@@ -142,9 +142,17 @@
       alert("Rental agreement saved to " + where + ".");
     } catch (err) {
       console.error(err);
-      alert(
-        "Saved locally, but cloud sync failed. Check Supabase keys and that schema.sql was run."
-      );
+      const detail = (err && err.message) || "Unknown error";
+      if (err && err.code === "NO_OWNER_SESSION") {
+        alert(detail);
+        window.location.href = "login.html?next=agreement.html";
+        return;
+      }
+      if (err && err.localSaved) {
+        alert("Saved in this browser only. Cloud sync failed: " + detail);
+      } else {
+        alert("Could not save: " + detail);
+      }
       renderOutput(agreement);
       await renderSavedList();
     }

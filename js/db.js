@@ -151,13 +151,44 @@
     }
     if (!global.__renteaseSupabase) {
       try {
-        global.__renteaseSupabase = global.supabase.createClient(url, key);
+        global.__renteaseSupabase = global.supabase.createClient(url, key, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storage: global.localStorage,
+          },
+        });
       } catch (err) {
         console.error("Supabase client init failed; using localStorage.", err);
         return null;
       }
     }
     return global.__renteaseSupabase;
+  }
+
+  async function getLoggedInOwnerId() {
+    const client = getClient();
+    if (!client) return null;
+    try {
+      // getUser() validates the session with Auth; more reliable than getSession alone
+      const userRes = await client.auth.getUser();
+      if (userRes.data && userRes.data.user && userRes.data.user.id) {
+        return userRes.data.user.id;
+      }
+    } catch (e) {
+      console.warn("getLoggedInOwnerId failed", e);
+    }
+    try {
+      const sessionRes = await client.auth.getSession();
+      const user =
+        sessionRes.data &&
+        sessionRes.data.session &&
+        sessionRes.data.session.user;
+      return user && user.id ? user.id : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function isRemote() {
@@ -202,17 +233,18 @@
     const normalized = normalizeAgreement(agreement);
     const client = getClient();
 
-    // Attach logged-in owner id so each owner only owns their rows
+    // Attach logged-in owner id — required by Supabase RLS
     if (client) {
-      try {
-        const sessionRes = await client.auth.getSession();
-        const user = sessionRes.data && sessionRes.data.session && sessionRes.data.session.user;
-        if (user && user.id) {
-          normalized.ownerUserId = user.id;
-        }
-      } catch (e) {
-        console.warn("Could not read owner session for agreement save.", e);
+      const ownerId = await getLoggedInOwnerId();
+      if (!ownerId) {
+        const err = new Error(
+          "You must stay logged in as an owner to save to Supabase. Open Owner Login and sign in again."
+        );
+        err.code = "NO_OWNER_SESSION";
+        err.localSaved = false;
+        throw err;
       }
+      normalized.ownerUserId = ownerId;
     }
 
     // Always mirror locally
@@ -232,13 +264,20 @@
 
     if (!client) return normalized;
 
+    const row = agreementToRow(normalized);
+    row.owner_user_id = normalized.ownerUserId;
+
     const { error } = await client
       .from("agreements")
-      .upsert(agreementToRow(normalized), { onConflict: "agreement_id" });
+      .upsert(row, { onConflict: "agreement_id" });
     if (error) {
-      // Local copy is already saved. Owner pages should be logged in for cloud write.
       console.error("Supabase upsertAgreement:", error);
-      const err = new Error(error.message || "Cloud save failed");
+      let message = error.message || "Cloud save failed";
+      if (error.code === "42501") {
+        message =
+          "Supabase blocked this save (RLS). Use a unique Agreement ID, stay logged in, and make sure owner-isolation.sql was run.";
+      }
+      const err = new Error(message);
       err.code = error.code;
       err.localSaved = true;
       throw err;

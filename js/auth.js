@@ -15,7 +15,14 @@ function getSupabaseClient() {
   var key = (cfg.supabaseAnonKey || "").trim();
   if (!url || !key || !window.supabase) return null;
 
-  window.__renteaseSupabase = window.supabase.createClient(url, key);
+  window.__renteaseSupabase = window.supabase.createClient(url, key, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage
+    }
+  });
   return window.__renteaseSupabase;
 }
 
